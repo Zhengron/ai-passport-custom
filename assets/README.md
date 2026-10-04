@@ -17,6 +17,26 @@ Store reusable font files and generated font sources in `fonts/`.
 - Check Flash and internal-RAM impact before adding a font; the ESP32-C3 has no PSRAM.
 - Do not commit fonts whose license does not permit redistribution.
 
+### Car-dodge game fonts
+
+| File | Size / format | Use and source |
+| --- | --- | --- |
+| [`fonts/app_font_16.c`](fonts/app_font_16.c) | 16 px, 4 bpp, uncompressed | Chinese UI body text for the car-dodge game (`feature/car-dodge`). Covers printable ASCII plus the 38 Chinese characters used by `main/race_ui.c`. |
+| [`fonts/app_font_28.c`](fonts/app_font_28.c) | 28 px, 4 bpp, uncompressed | Chinese UI title and large distance number for the car-dodge game. Covers printable ASCII plus the 9 Chinese characters used by the title, game-over title, and the meter unit. |
+| [`fonts/generate_fonts.mjs`](fonts/generate_fonts.mjs) | Node script | Reproducible generator; run `node assets/fonts/generate_fonts.mjs <noto-sans-sc.ttf>`. |
+
+- **Source font:** Noto Sans SC (Google Fonts, OFL 1.1), variable TTF from
+  `https://github.com/google/fonts/tree/main/ofl/notosanssc`.
+- **Converter:** `lv_font_conv@1.5.3` with `--bpp 4 --format lvgl --no-compress`,
+  `--range 0x20-0x7E` plus the game's Chinese `--symbols` inventory.
+- **Integration:** both `.c` files are compiled into `main` via
+  `main/CMakeLists.txt` and selected with `LV_FONT_DECLARE` in `main/race_ui.h`.
+  `CONFIG_LV_TXT_ENC_UTF8=y` is enabled in `sdkconfig.defaults`.
+- **Coverage contract:** the fixed UI strings are the supported character set.
+  Dynamic text (the numeric distance/best values) is ASCII-only. Unsupported
+  characters are not accepted as input by this offline game, so no fallback
+  replacement policy is required beyond the fixed inventory.
+
 ## Images
 
 Store reusable source images and generated display assets in `images/`.

@@ -15,6 +15,24 @@
 - 添加字库前评估 Flash 与内部 RAM 影响；ESP32-C3 无 PSRAM。
 - 不提交许可不允许分发的字库。
 
+### 赛车躲避游戏字库
+
+| 文件 | 尺寸 / 格式 | 用途与来源 |
+| --- | --- | --- |
+| [`fonts/app_font_16.c`](fonts/app_font_16.c) | 16 px，4 bpp，未压缩 | 赛车躲避游戏（`feature/car-dodge`）的中文正文。覆盖可打印 ASCII 及 `main/race_ui.c` 用到的 38 个汉字。 |
+| [`fonts/app_font_28.c`](fonts/app_font_28.c) | 28 px，4 bpp，未压缩 | 中文大标题与大号里程数字。覆盖可打印 ASCII 及标题、结算标题、`米` 单位用到的 9 个汉字。 |
+| [`fonts/generate_fonts.mjs`](fonts/generate_fonts.mjs) | Node 脚本 | 可复现生成脚本；运行 `node assets/fonts/generate_fonts.mjs <noto-sans-sc.ttf>`。 |
+
+- **源字库：** Noto Sans SC（Google Fonts，OFL 1.1），可变 TTF，来自
+  `https://github.com/google/fonts/tree/main/ofl/notosanssc`。
+- **转换器：** `lv_font_conv@1.5.3`，参数 `--bpp 4 --format lvgl --no-compress`，
+  加上 `--range 0x20-0x7E` 与游戏中文 `--symbols` 字符清单。
+- **集成方式：** 两个 `.c` 文件经 `main/CMakeLists.txt` 编译进 `main`，并在
+  `main/race_ui.h` 中用 `LV_FONT_DECLARE` 选择；`sdkconfig.defaults` 已启用
+  `CONFIG_LV_TXT_ENC_UTF8=y`。
+- **覆盖契约：** 受支持的字符集即固定 UI 文案；动态文本（里程/最佳纪录数字）
+  仅含 ASCII。本离线游戏不接受外部字符输入，因此固定清单之外无需替换策略。
+
 ## 图片（images）
 
 可复用的源图与生成的显示资产放在 `images/`。
