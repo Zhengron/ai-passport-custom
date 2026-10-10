@@ -4,6 +4,13 @@ sdkconfig.old
 managed_components/
 .vscode/
 .idea/
+.tools/
+.skill-review/
+.agent_history.log
+__pycache__/
+*.gcov
+*.gcda
+*.gcno
 
 # Generated repository-local links; canonical skill sources live in skills/.
 /.agents/skills/passport-develop

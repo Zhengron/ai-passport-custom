@@ -8,6 +8,14 @@
 
 ## 字库（fonts）
 
+像素公路使用 `fonts/racer/SourceHanSansSC-Regular.otf`，来自 Adobe
+[思源黑体发布源](https://github.com/adobe-fonts/source-han-sans/tree/release/OTF/SimplifiedChinese)，
+许可为目录中 `fonts/racer/LICENSE.txt` 的 SIL OFL 1.1。
+运行 `python tools/generate_racer_font.py`，使用 Pillow 11.3.0、fontTools 4.60.1
+生成 16px、1bpp 的 LVGL 字体 `racer_font_16.c` 和字符清单 `glyphs.txt`。
+源文件 SHA256：`f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256`。
+覆盖固定中文界面及可打印 ASCII；固件仅链接小型子集，源字体保留用于复现。
+
 可复用的字库文件与生成的字库源码放在 `fonts/`。
 
 - 命名要能反映字族、字重、字级与格式。

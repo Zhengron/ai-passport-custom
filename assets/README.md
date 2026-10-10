@@ -10,6 +10,15 @@ Keep each asset in the matching subdirectory and document its destination, namin
 
 ## Fonts
 
+Pixel Highway uses `fonts/racer/SourceHanSansSC-Regular.otf` from Adobe's
+[Source Han Sans release](https://github.com/adobe-fonts/source-han-sans/tree/release/OTF/SimplifiedChinese),
+under the included SIL OFL 1.1 `fonts/racer/LICENSE.txt`.
+`python tools/generate_racer_font.py` uses Pillow 11.3.0 and fontTools 4.60.1
+to generate the 16px, 1bpp LVGL font `racer_font_16.c` and inventory `glyphs.txt`.
+Source SHA256: `f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256`.
+All fixed Chinese UI text and printable ASCII is included; only the small
+subset enters firmware, while the licensed source remains reproducible.
+
 Store reusable font files and generated font sources in `fonts/`.
 
 - Use descriptive names that include the family, weight, size, and format when relevant.
