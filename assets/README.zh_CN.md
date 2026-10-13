@@ -14,7 +14,8 @@
 运行 `python tools/generate_racer_font.py`，使用 Pillow 11.3.0、fontTools 4.60.1
 生成 16px、1bpp 的 LVGL 字体 `racer_font_16.c` 和字符清单 `glyphs.txt`。
 源文件 SHA256：`f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256`。
-覆盖固定中文界面及可打印 ASCII；固件仅链接小型子集，源字体保留用于复现。
+共用子集现包含口袋游乐场标签、标点及原创闪卡释义，覆盖固定中文界面及可打印 ASCII；
+固件仅链接小型子集，源字体保留用于复现。
 
 可复用的字库文件与生成的字库源码放在 `fonts/`。
 

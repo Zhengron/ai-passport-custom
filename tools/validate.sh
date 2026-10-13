@@ -29,6 +29,10 @@ run_static_checks() {
         -o "${test_dir}/test_racer"
     "${test_dir}/test_racer"
     "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain \
+        tests/test_suite.c main/suite.c main/suite_render.c main/flashcards.c main/racer.c main/racer_render.c \
+        -o "${test_dir}/test_suite"
+    "${test_dir}/test_suite"
+    "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain \
         tests/test_ui_pixel_math.c main/ui_pixel_math.c \
         -o "${test_dir}/test_ui_pixel_math"
     "${test_dir}/test_ui_pixel_math"

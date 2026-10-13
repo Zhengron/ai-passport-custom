@@ -3,7 +3,8 @@ from pathlib import Path
 import os
 import subprocess
 import sys
-import time
+import uuid
+from datetime import datetime
 ROOT=Path(__file__).resolve().parent
 os.chdir(ROOT)
 sys.stdout.reconfigure(encoding='utf-8',errors='replace')
@@ -18,19 +19,20 @@ for key in ['TMP','TEMP','TMPDIR']: os.environ[key]=str(temp)
 CC=ROOT/'.tools/w64devkit/bin/gcc.exe'
 os.environ['PATH']=str(CC.parent)+os.pathsep+str(ROOT/'.tools/venv/Scripts')+os.pathsep+os.environ['PATH']
 def run(args):
-    with (ROOT/'.agent_history.log').open('a',encoding='utf-8') as f: f.write('[2026-10-10] [EXEC] '+' '.join(map(str,args))+'\n')
+    with (ROOT/'.agent_history.log').open('a',encoding='utf-8') as f: f.write('['+datetime.now().isoformat()+'] [EXEC] '+' '.join(map(str,args))+'\n')
     result=subprocess.run(list(map(str,args)),cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace')
     if result.returncode:
         print('\n'.join((result.stdout+result.stderr).splitlines()[-30:]))
         raise SystemExit(result.returncode)
     output=(result.stdout+result.stderr).strip()
-    if output: print(output,flush=True)
+    if output: print('\n'.join(output.splitlines()[-10:]) if '--build' in args else output,flush=True)
 def compile_test(name,sources,includes):
     exe=OUT/(name+'.exe')
     optimize=['-O2','-fwhole-program'] if name.startswith('test_demo_') and name.endswith('_runtime') else ['-O0']
     run([CC,'-std=c11','-Wall','-Wextra','-Werror',*optimize,*['-I'+i for i in includes],*sources,'-o',exe])
     run([exe])
 compile_test('test_racer',['tests/test_racer.c','main/racer.c','main/racer_render.c'],['main'])
+compile_test('test_suite',['tests/test_suite.c','main/suite.c','main/suite_render.c','main/flashcards.c','main/racer.c','main/racer_render.c'],['main'])
 for name,sources,includes in [
  ('ui_pixel_math',['main/ui_pixel_math.c'],['main']),
  ('demo_navigation',['main/demo_navigation.c'],['main']),
@@ -51,11 +53,22 @@ cmake=ROOT/'.tools/venv/Scripts/cmake.exe'
 run([cmake,'-S','tests/racer_host','-B','build/ui-host','-G','Ninja',
      '-DCMAKE_C_COMPILER='+str(CC),'-DCMAKE_CXX_COMPILER='+str(CC.with_name('g++.exe'))])
 run([cmake,'--build','build/ui-host','--parallel','4'])
-profiles=ROOT/'build/coverage/previous';profiles.mkdir(parents=True,exist_ok=True)
-for profile in (ROOT/'build/ui-host').rglob('*.gcda'):
-    assert profile.resolve().is_relative_to(ROOT)
-    profile.rename(profiles/(profile.name+'.'+str(time.time_ns())))
+def rotate_profiles(directory):
+    profiles=ROOT/'build/coverage/previous';profiles.mkdir(parents=True,exist_ok=True)
+    for profile in (ROOT/directory).rglob('*.gcda'):
+        assert profile.resolve().is_relative_to(ROOT)
+        destination=profiles/(profile.name+'.'+uuid.uuid4().hex)
+        with (ROOT/'.agent_history.log').open('a',encoding='utf-8') as log:
+            log.write('['+datetime.now().isoformat()+'] [MOVE] '+profile.relative_to(ROOT).as_posix()+' -> '+destination.relative_to(ROOT).as_posix()+'\n')
+        profile.rename(destination)
+rotate_profiles('build/ui-host')
 run([ROOT/'build/ui-host/test_racer_app.exe'])
+run([ROOT/'build/ui-host/test_suite_app.exe'])
 run([sys.executable,'tools/check_racer_coverage.py'])
 run([sys.executable,'tools/render_racer_preview.py'])
+run([cmake,'-S','tests/racer_host','-B','build/ui-pool','-G','Ninja','-DSUITE_POOL_TEST=ON',
+     '-DCMAKE_C_COMPILER='+str(CC),'-DCMAKE_CXX_COMPILER='+str(CC.with_name('g++.exe'))])
+run([cmake,'--build','build/ui-pool','--parallel','4'])
+rotate_profiles('build/ui-pool')
+run([sys.executable,'-c',"import subprocess; subprocess.run(['build/ui-pool/test_suite_app.exe'],check=True,timeout=30)"])
 print('Host tests: PASS')

@@ -7,8 +7,11 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
 FONT = ROOT / 'assets/fonts/racer/SourceHanSansSC-Regular.otf'
-source = (ROOT / 'main/racer_app.c').read_text(encoding='utf-8')
-chars = sorted(set(chr(c) for c in range(32, 127)) | set(re.findall(r'[\u3000-\u9fff\uff01-\uffef]', source)))
+source = '\n'.join((ROOT/'main'/name).read_text(encoding='utf-8')
+                   for name in ['racer_app.c','suite_app.c','suite.c','flashcards.c'])
+literals=''.join(re.findall(r'"((?:[^"\\]|\\.)*)"',source))
+chars = sorted(set(chr(c) for c in range(32, 127)) |
+               {c for c in literals if ord(c)>=128 and c.isprintable()})
 cmap = TTFont(FONT).getBestCmap()
 assert all(ord(c) in cmap for c in chars), 'Missing source glyph'
 assert 0x10FFFF not in cmap, 'Negative coverage check failed'

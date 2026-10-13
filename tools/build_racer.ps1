@@ -13,13 +13,13 @@ try {
     $version = & $python $idf --version
     if ($LASTEXITCODE -ne 0 -or "$version" -notmatch 'ESP-IDF v5\.5\.3') { throw 'ESP-IDF 5.5.3 required' }
     Add-Content .agent_history.log "[$(Get-Date -Format o)] [EXEC] Isolated firmware build, merge, verify and archive"
-    & $python $idf -B build/game -D "SDKCONFIG=$project/build/game/sdkconfig" reconfigure build
+    & $python $idf -B build/pocket -D "SDKCONFIG=$project/build/pocket/sdkconfig" reconfigure build
     if ($LASTEXITCODE -ne 0) { throw 'Firmware build failed' }
-    & $python $idf -B build/game merge-bin -o "$project/build/game/FoloToy-AI-Passport-full.bin"
+    & $python $idf -B build/pocket merge-bin -o "$project/build/pocket/FoloToy-AI-Passport-full.bin"
     if ($LASTEXITCODE -ne 0) { throw 'Firmware merge failed' }
-    & $python tools/verify_firmware.py build/game
+    & $python tools/verify_firmware.py build/pocket
     if ($LASTEXITCODE -ne 0) { throw 'Firmware verification failed' }
-    & $python tools/archive_firmware.py create build/game --archive-root build/firmware
+    & $python tools/archive_firmware.py create build/pocket --archive-root build/firmware
     if ($LASTEXITCODE -ne 0) { throw 'Firmware archive failed' }
-    Copy-Item -LiteralPath build/game/FoloToy-AI-Passport-full.bin -Destination build/FoloToy-AI-Passport-full.bin
+    Copy-Item -LiteralPath build/pocket/FoloToy-AI-Passport-full.bin -Destination build/FoloToy-AI-Passport-full.bin
 } finally { Pop-Location }

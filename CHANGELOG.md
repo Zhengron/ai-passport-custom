@@ -2,6 +2,23 @@
 
 # Local application changelog
 
+## 2026-10-13 — Passport Pocket Suite
+
+- Combine the existing car game with local fruit slots, 15×15 Gomoku AI,
+  2048, one-to-three dice, 24 original spaced-review flashcards and a background
+  Pomodoro timer under a redesigned menu and four animated home themes.
+- Add manual date/time calibration, local virtual points, guarded NVS profiles,
+  async save retry, audible/screen timer reminders and failure degradation.
+- Keep BSP drivers and the original car branch; use a fresh `build/pocket`
+  config, disable Bluetooth and budget a tested 64KiB LVGL pool without PSRAM.
+- Affected: `main/suite*`, `main/flashcards.c`, component/default configuration,
+  shared font assets/generator, host/core/UI/memory tests, validation/build tools,
+  paired application/asset documentation and this local history.
+- Validation: ESP-IDF 5.5.3 build and merged-image gate; complete native host
+  gate (21 upstream platform skips), real LVGL with 331 glyphs and bounded
+  layouts, NVS/audio faults, six C files at 100% lines and at least 95% branch
+  outcomes, and fixed 64KiB pool regression. Device tests remain NOT RUN.
+
 ## 2026-10-10 — Pixel Highway
 
 - Add an offline three-lane game with sports/off-road pixel vehicles, shaded

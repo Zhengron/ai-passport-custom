@@ -29,6 +29,7 @@ int bsp_battery_soc(void);
 QueueHandle_t xQueueCreate(unsigned,unsigned);
 int xQueueSend(QueueHandle_t,const void *,unsigned);
 int xQueueReceive(QueueHandle_t,void *,unsigned);
+int xQueueOverwrite(QueueHandle_t,const void *);
 int xTaskCreate(void (*)(void *),const char *,unsigned,void *,unsigned,TaskHandle_t *);
 void vTaskDelete(TaskHandle_t);
 void vTaskDelay(unsigned);

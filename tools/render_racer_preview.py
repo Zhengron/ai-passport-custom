@@ -11,3 +11,13 @@ for i,name in enumerate(names):
     draw.text(((i%3)*240+8,(i//3)*344+6),name,fill='white')
 sheet.save(ROOT/'build/host/screens.png')
 print('Real LVGL preview: build/host/screens.png')
+names=['home-0','home-1','home-2','home-3','menu','app-2','slots-result','gomoku',
+       'app-5','dice-result','flash-front','flash-back','app-8','pomo-rest','clock','alarm']
+sheet=Image.new('RGB',(960,1376),(15,24,28));draw=ImageDraw.Draw(sheet)
+for i,name in enumerate(names):
+    im=Image.open(ROOT/f'build/host/suite-{name}.ppm')
+    assert im.size==(240,320)
+    sheet.paste(im,((i%4)*240,(i//4)*344+24))
+    draw.text(((i%4)*240+8,(i//4)*344+6),name,fill='white')
+sheet.save(ROOT/'build/host/suite-screens.png')
+print('Suite LVGL preview: build/host/suite-screens.png')

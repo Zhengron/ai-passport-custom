@@ -2,6 +2,10 @@
 
 # Pixel Highway
 
+This document describes the original single-game branch. The current
+[Pocket Suite](pocket-suite.md) branch integrates it into a shared menu and
+persists its best distance; use the suite controls and build guide on that branch.
+
 An offline three-lane obstacle game for the existing ESP32-C3 Passport BSP.
 The application has its own vehicle selection, road, pause and collision screens.
 The baseline hardware test files remain as references and are not linked.
