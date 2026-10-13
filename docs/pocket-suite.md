@@ -9,6 +9,12 @@ It implements the selected play ideas independently, with original code/art and
 
 ## Controls
 
+Startup explicitly enables the BSP backlight after the screen and frame timer
+are ready. The October 14 repair corrects the application's omitted enable;
+the BSP intentionally initializes PWM at zero. Native and WSL host checks can
+verify this call contract, but visible illumination requires device acceptance.
+
+
 Hold OK from an application to return to the menu. Hold OK in the menu to
 return home. Single OK actions use the BSP click event, leaving double-click
 and long-press distinct; UP/DOWN use immediate press events.

@@ -2,6 +2,16 @@
 
 # Local application changelog
 
+## 2026-10-14 — Startup backlight repair
+
+- Enable the BSP backlight at 100% after the suite screen and frame timer are
+  ready. BSP initialization starts PWM at zero; the application omitted the
+  explicit enable, leaving the flashed device dark.
+- Add successful/failed startup regression checks in
+  `tests/racer_host/test_suite_app.c` and the BSP host declaration.
+- Windows complete host gate passes, including 64KiB LVGL pool and coverage;
+  physical display acceptance remains pending device access.
+
 ## 2026-10-13 — Passport Pocket Suite
 
 - Combine the existing car game with local fruit slots, 15×15 Gomoku AI,

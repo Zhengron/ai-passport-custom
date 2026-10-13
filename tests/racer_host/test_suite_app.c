@@ -7,6 +7,7 @@
 #include "stubs/host_stubs.h"
 #include "../../main/suite.h"
 static bool display_fail,lock_fail,timer_fail,task_fail,battery_fail;
+static unsigned backlight_percent,backlight_calls;
 static int nvs_init_error,nvs_open_error,nvs_get_error=1,nvs_set_error,nvs_commit_error;
 static bool nvs_bad_size,audio_init_fail,audio_format_fail,audio_write_fail,audio_sleep_fail;
 static bool audio_wake_fail,codec_sleeping;
@@ -26,7 +27,8 @@ static lv_timer_t *test_timer(lv_timer_cb_t,uint32_t,void *);
 #undef lv_timer_create
 unsigned test_logs;
 static lv_timer_t *test_timer(lv_timer_cb_t cb,uint32_t period,void *arg){return timer_fail ? NULL : lv_timer_create(cb,period,arg);}
-esp_err_t bsp_display_init(void){return ESP_OK;}
+esp_err_t bsp_display_init(void){backlight_percent=0;return ESP_OK;}
+void bsp_display_backlight(uint8_t percent){assert(screen && lv_screen_active()==screen && !timer_fail);backlight_percent=percent;backlight_calls++;}
 lv_display_t *bsp_lvgl_init(void){return display_fail ? NULL : display;}
 bool bsp_lvgl_lock(int timeout){assert(timeout==1000);return !lock_fail;}
 void bsp_lvgl_unlock(void){}
@@ -89,13 +91,16 @@ int main(void){
 #ifndef SUITE_POOL_TEST
     nvs_init_error=1;queue_fail_at=1;app_main();nvs_init_error=0;
     nvs_open_error=1;queue_fail_at=queue_calls+2;app_main();nvs_open_error=0;queue_fail_at=0;
-    display_fail=true;app_main();display_fail=false;lock_fail=true;app_main();lock_fail=false;
-    timer_fail=true;app_main();timer_fail=false;task_fail=true;app_main();task_fail=false;
+    display_fail=true;app_main();assert(!backlight_percent && !backlight_calls);display_fail=false;
+    lock_fail=true;app_main();assert(!backlight_percent && !backlight_calls);lock_fail=false;
+    timer_fail=true;app_main();assert(!backlight_percent && !backlight_calls);timer_fail=false;
+    task_fail=true;app_main();assert(backlight_percent==100);task_fail=false;
     nvs_get_error=0;nvs_bad_size=true;app_main();nvs_bad_size=false;
 #endif
     nvs_get_error=0;
     suite_t initial;suite_init(&initial,99);initial.slots.coins=321;initial.theme=2;suite_save(&initial,&profile);
     app_main();assert(state.slots.coins==321 && state.theme==2 && storage_ready);
+    assert(backlight_percent==100 && backlight_calls>0);
     nvs_get_error=1;
     FILE *inventory=fopen("assets/fonts/racer/glyphs.txt","rb");assert(inventory);char chars[4096]={0};fread(chars,1,sizeof chars-1,inventory);fclose(inventory);
     unsigned glyphs=0;for(const unsigned char *p=(unsigned char *)chars;*p;){uint32_t c=*p++;if(c>=0xe0){c=((c&15)<<12)|((p[0]&63)<<6)|(p[1]&63);p+=2;}else if(c>=0xc0){c=((c&31)<<6)|(p[0]&63);p++;}lv_font_glyph_dsc_t d={0};assert(lv_font_get_glyph_dsc(&racer_font_16,&d,c,0) && !d.is_placeholder);glyphs++;}

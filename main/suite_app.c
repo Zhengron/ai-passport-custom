@@ -214,6 +214,8 @@ void app_main(void) {
     footer=make_label(make_bar(BSP_LCD_H-34,34),18,4,204,&racer_font_16);
     refresh_ui();lv_screen_load(screen);last_us=esp_timer_get_time();lv_timer_t *timer=lv_timer_create(frame,20,NULL);
     bsp_lvgl_unlock();if(!timer){ESP_LOGE(TAG,"Frame timer unavailable");return;}
+    /* BSP leaves LEDC duty at zero; enable light only after the UI is ready. */
+    bsp_display_backlight(100);
     ESP_ERROR_CHECK(bsp_button_init(on_button,NULL));
     if(xTaskCreate(services,"suite-services",4096,NULL,2,NULL)!=pdPASS)ESP_LOGW(TAG,"Services unavailable");
 }

@@ -20,6 +20,7 @@ typedef unsigned TickType_t;
 #define pdPASS 1
 #define pdMS_TO_TICKS(x) (x)
 esp_err_t bsp_display_init(void);
+void bsp_display_backlight(uint8_t);
 struct _lv_display_t *bsp_lvgl_init(void);
 bool bsp_lvgl_lock(int);
 void bsp_lvgl_unlock(void);
