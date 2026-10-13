@@ -8,6 +8,8 @@ typedef int esp_err_t;
 extern unsigned test_logs;
 #define ESP_LOGE(tag,...) ((void)(tag),(void)++test_logs)
 #define ESP_LOGW(tag,...) ((void)(tag),(void)++test_logs)
+static inline void test_log_info(const char *format,...) { (void)format;++test_logs; }
+#define ESP_LOGI(tag,...) ((void)(tag),test_log_info(__VA_ARGS__))
 #define BSP_LCD_W 240
 #define BSP_LCD_H 320
 typedef enum { BSP_BTN_UP, BSP_BTN_DOWN, BSP_BTN_OK } bsp_btn_t;
@@ -25,6 +27,7 @@ struct _lv_display_t *bsp_lvgl_init(void);
 bool bsp_lvgl_lock(int);
 void bsp_lvgl_unlock(void);
 esp_err_t bsp_button_init(bsp_btn_cb_t,void *);
+int bsp_button_read_mv(void);
 esp_err_t bsp_battery_init(void);
 int bsp_battery_soc(void);
 QueueHandle_t xQueueCreate(unsigned,unsigned);

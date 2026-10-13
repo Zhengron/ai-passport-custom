@@ -34,6 +34,8 @@ static int64_t last_us;
 static int64_t notice_until;
 static suite_saved_t last_saved;
 static bool visible[20];
+static atomic_uint input_received,input_dropped,input_applied,ui_frames;
+static int64_t diagnostic_until;
 
 static lv_obj_t *make_label(lv_obj_t *parent,int x,int y,int width,const lv_font_t *font) {
     lv_obj_t *o=lv_label_create(parent);lv_obj_set_pos(o,x,y);lv_obj_set_width(o,width);
@@ -138,7 +140,7 @@ static void alarm_sound(void) {
     if(bsp_audio_sleep()!=ESP_OK)atomic_store(&audio_failed,true);
 }
 static void services(void *unused) {
-    (void)unused;bool battery_ok=bsp_battery_init()==ESP_OK;int64_t next_battery=0;
+    (void)unused;bool battery_ok=bsp_battery_init()==ESP_OK;int64_t next_battery=0,next_diagnostic=0;
     for(;;) {
         suite_saved_t saved;
         if(xQueueReceive(save_queue,&saved,pdMS_TO_TICKS(100))==pdTRUE && storage_ready) {
@@ -148,6 +150,14 @@ static void services(void *unused) {
         }
         if(battery_ok && esp_timer_get_time()>=next_battery){atomic_store(&battery_level,bsp_battery_soc());next_battery=esp_timer_get_time()+5000000;}
         if(atomic_exchange(&alarm_pending,false))alarm_sound();
+        int64_t now=esp_timer_get_time();
+        if(now<diagnostic_until && now>=next_diagnostic){
+            int mv=bsp_button_read_mv();
+            ESP_LOGI(TAG,"INPUT adc_mv=%d received=%u dropped=%u applied=%u frames=%u",mv,
+                     atomic_load(&input_received),atomic_load(&input_dropped),
+                     atomic_load(&input_applied),atomic_load(&ui_frames));
+            next_diagnostic=now+1000000;
+        }
     }
 }
 static void on_button(bsp_btn_t btn,bsp_btn_ev_t event,void *unused) {
@@ -157,15 +167,17 @@ static void on_button(bsp_btn_t btn,bsp_btn_ev_t event,void *unused) {
     else if(btn==BSP_BTN_OK && event==BSP_BTN_DOUBLE)key=SUITE_DOUBLE;
     else if(btn==BSP_BTN_OK && event==BSP_BTN_LONG)key=SUITE_BACK;
     else return;
-    (void)xQueueSend(input_queue,&key,0);
+    atomic_fetch_add(&input_received,1);
+    if(xQueueSend(input_queue,&key,0)!=pdTRUE)atomic_fetch_add(&input_dropped,1);
 }
 static void frame(lv_timer_t *timer) {
+    atomic_fetch_add(&ui_frames,1);
     (void)timer;int64_t now=esp_timer_get_time();uint64_t delta=(uint64_t)(now-last_us)/1000;last_us=now;
     uint32_t elapsed=delta>UINT32_MAX ? UINT32_MAX : (uint32_t)delta;
     suite_page_t previous=state.page;racer_phase_t race_phase=state.racer.phase;bool touched=false;
     bool was_focus_running=state.pomo.running,was_spinning=state.slots.spinning,was_rolling=state.dice.rolling;
     suite_key_t key;
-    for(unsigned i=0;i<16 && xQueueReceive(input_queue,&key,0)==pdTRUE;i++){suite_key(&state,key);touched=true;}
+    for(unsigned i=0;i<16 && xQueueReceive(input_queue,&key,0)==pdTRUE;i++){suite_key(&state,key);atomic_fetch_add(&input_applied,1);touched=true;}
     /* Keep wall-clock/pomodoro time, but skip inherited racer time on transitions. */
     bool skip_race=state.page==SUITE_RACER && (previous!=state.page || race_phase!=state.racer.phase);
     uint32_t alarms=state.pomo.alarms,old_visual=state.visual_ms;
@@ -189,6 +201,7 @@ static void frame(lv_timer_t *timer) {
     if(touched || animated || old_visual/250!=state.visual_ms/250)refresh_ui();
 }
 void app_main(void) {
+    diagnostic_until=esp_timer_get_time()+60000000;
     storage_ready=false;
     atomic_store(&save_failed,false);
     suite_init(&state,esp_random());

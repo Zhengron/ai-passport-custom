@@ -2,6 +2,17 @@
 
 # Local application changelog
 
+## 2026-10-14 — Bounded input diagnostics
+
+- The connected device boot log matches `e527f97` and reports successful button
+  initialization. All keys remain unresponsive according to the user; cause is
+  unconfirmed without measured ADC/event data.
+- Add one-second input diagnostics during the first 60 seconds: calibrated ADC
+  voltage, received/dropped/applied keys and UI frame count. Serial output stays
+  in the services worker; callbacks only update atomic counters and enqueue.
+- Affected: `main/suite_app.c`, host stubs and suite application regression.
+  No BSP thresholds, pin assignments or input rules change.
+
 ## 2026-10-14 — Startup backlight repair
 
 - Enable the BSP backlight at 100% after the suite screen and frame timer are

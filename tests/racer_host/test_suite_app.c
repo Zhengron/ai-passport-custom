@@ -17,6 +17,7 @@ static suite_saved_t profile;
 static jmp_buf worker_park;
 static bool worker_mode;
 static unsigned worker_calls;
+static unsigned adc_reads;
 static lv_display_t *display;
 static uint16_t frame_pixels[240*320],draw_pixels[240*40];
 typedef struct {unsigned size,depth,head,tail;unsigned char data[16][sizeof(suite_saved_t)];} queue_t;
@@ -33,6 +34,7 @@ lv_display_t *bsp_lvgl_init(void){return display_fail ? NULL : display;}
 bool bsp_lvgl_lock(int timeout){assert(timeout==1000);return !lock_fail;}
 void bsp_lvgl_unlock(void){}
 esp_err_t bsp_button_init(bsp_btn_cb_t callback,void *arg){assert(callback==on_button && !arg);return ESP_OK;}
+int bsp_button_read_mv(void){adc_reads++;return 3300;}
 esp_err_t bsp_battery_init(void){return battery_fail ? -1 : ESP_OK;}
 int bsp_battery_soc(void){return 76;}
 QueueHandle_t xQueueCreate(unsigned depth,unsigned size){
@@ -101,6 +103,8 @@ int main(void){
     suite_t initial;suite_init(&initial,99);initial.slots.coins=321;initial.theme=2;suite_save(&initial,&profile);
     app_main();assert(state.slots.coins==321 && state.theme==2 && storage_ready);
     assert(backlight_percent==100 && backlight_calls>0);
+    worker_once(false);assert(adc_reads==1);
+    now_us=diagnostic_until;worker_once(false);assert(adc_reads==1);now_us=0;
     nvs_get_error=1;
     FILE *inventory=fopen("assets/fonts/racer/glyphs.txt","rb");assert(inventory);char chars[4096]={0};fread(chars,1,sizeof chars-1,inventory);fclose(inventory);
     unsigned glyphs=0;for(const unsigned char *p=(unsigned char *)chars;*p;){uint32_t c=*p++;if(c>=0xe0){c=((c&15)<<12)|((p[0]&63)<<6)|(p[1]&63);p+=2;}else if(c>=0xc0){c=((c&31)<<6)|(p[0]&63);p++;}lv_font_glyph_dsc_t d={0};assert(lv_font_get_glyph_dsc(&racer_font_16,&d,c,0) && !d.is_placeholder);glyphs++;}
@@ -138,6 +142,7 @@ int main(void){
     state.page=SUITE_HOME;refresh_ui();state.page=SUITE_CLOCK;refresh_ui();press(BSP_BTN_OK,BSP_BTN_LONG);assert(state.page==SUITE_HOME);
     for(int i=0;i<18;i++){on_button(BSP_BTN_UP,BSP_BTN_PRESS,NULL);}
     now_us+=20000;frame(NULL);
+    assert(atomic_load(&input_dropped)>0 && atomic_load(&input_received)>atomic_load(&input_applied) && atomic_load(&ui_frames)>0);
     now_us+=((int64_t)UINT32_MAX+1)*1000;frame(NULL);
     battery_fail=true;storage_ready=false;worker_once(true);battery_fail=false;storage_ready=true;
     worker_once(true);assert(atomic_load(&battery_level)==76 && storage_writes);

@@ -9,6 +9,12 @@ It implements the selected play ideas independently, with original code/art and
 
 ## Controls
 
+Input diagnosis: for 60 seconds after boot, the services worker emits `INPUT`
+once per second with `adc_mv`, `received`, `dropped`, `applied` and `frames`.
+Hold each physical key for two seconds during serial observation. An ADC error
+is reported as -1. Compare measurements to BSP voltage windows; do not infer
+new thresholds from host tests. Logging then stops automatically.
+
 Startup explicitly enables the BSP backlight after the screen and frame timer
 are ready. The October 14 repair corrects the application's omitted enable;
 the BSP intentionally initializes PWM at zero. Native and WSL host checks can
