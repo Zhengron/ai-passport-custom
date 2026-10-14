@@ -6,6 +6,7 @@
 #include "lvgl.h"
 #include "stubs/host_stubs.h"
 #include "../../main/suite.h"
+#include "../../main/network_app.h"
 static bool display_fail,lock_fail,timer_fail,task_fail,battery_fail;
 static unsigned backlight_percent,backlight_calls;
 static int nvs_init_error,nvs_open_error,nvs_get_error=1,nvs_set_error,nvs_commit_error;
@@ -18,6 +19,11 @@ static jmp_buf worker_park;
 static bool worker_mode;
 static unsigned worker_calls;
 static unsigned adc_reads;
+static net_snapshot_t fake_net;
+static net_quote_t fake_quote;
+static net_card_t fake_card;
+static bool fake_quote_available,fake_card_available;
+static unsigned net_commands;
 static lv_display_t *display;
 static uint16_t frame_pixels[240*320],draw_pixels[240*40];
 typedef struct {unsigned size,depth,head,tail;unsigned char data[16][sizeof(suite_saved_t)];} queue_t;
@@ -27,6 +33,11 @@ static lv_timer_t *test_timer(lv_timer_cb_t,uint32_t,void *);
 #include "../../main/suite_app.c"
 #undef lv_timer_create
 unsigned test_logs;
+void network_start(void){}
+void network_command(net_command_t command){assert(command>=NET_REFRESH_WEATHER && command<=NET_CITY_PREV);net_commands++;}
+void network_snapshot(net_snapshot_t *out){*out=fake_net;}
+bool network_quote(unsigned index,net_quote_t *out){(void)index;if(fake_quote_available)*out=fake_quote;return fake_quote_available;}
+bool network_card(unsigned index,net_card_t *out){(void)index;if(fake_card_available)*out=fake_card;return fake_card_available;}
 static lv_timer_t *test_timer(lv_timer_cb_t cb,uint32_t period,void *arg){return timer_fail ? NULL : lv_timer_create(cb,period,arg);}
 esp_err_t bsp_display_init(void){backlight_percent=0;return ESP_OK;}
 void bsp_display_backlight(uint8_t percent){assert(screen && lv_screen_active()==screen && !timer_fail);backlight_percent=percent;backlight_calls++;}
@@ -106,7 +117,7 @@ int main(void){
     worker_once(false);assert(adc_reads==1);
     now_us=diagnostic_until;worker_once(false);assert(adc_reads==1);now_us=0;
     nvs_get_error=1;
-    FILE *inventory=fopen("assets/fonts/racer/glyphs.txt","rb");assert(inventory);char chars[4096]={0};fread(chars,1,sizeof chars-1,inventory);fclose(inventory);
+    FILE *inventory=fopen("assets/fonts/racer/glyphs.txt","rb");assert(inventory);static char chars[131072]={0};fread(chars,1,sizeof chars-1,inventory);fclose(inventory);
     unsigned glyphs=0;for(const unsigned char *p=(unsigned char *)chars;*p;){uint32_t c=*p++;if(c>=0xe0){c=((c&15)<<12)|((p[0]&63)<<6)|(p[1]&63);p+=2;}else if(c>=0xc0){c=((c&31)<<6)|(p[0]&63);p++;}lv_font_glyph_dsc_t d={0};assert(lv_font_get_glyph_dsc(&racer_font_16,&d,c,0) && !d.is_placeholder);glyphs++;}
     lv_font_glyph_dsc_t missing={0};assert(!lv_font_get_glyph_dsc(&racer_font_16,&missing,0x10ffff,0) || missing.is_placeholder);
     assert(lv_obj_get_style_text_font(header,0)==&racer_font_16);
@@ -140,6 +151,27 @@ int main(void){
     state.page=SUITE_HOME;state.pomo.running=true;state.pomo.rest=false;state.pomo.remaining=10;now_us+=20000;frame(NULL);assert(atomic_load(&alarm_pending));snapshot("alarm");
     state.page=SUITE_MENU;refresh_ui();state.pomo.rest=false;refresh_ui();now_us+=5000000;frame(NULL);state.pomo.running=false;
     state.page=SUITE_HOME;refresh_ui();state.page=SUITE_CLOCK;refresh_ui();press(BSP_BTN_OK,BSP_BTN_LONG);assert(state.page==SUITE_HOME);
+    state.page=SUITE_MENU;state.selected=7;snapshot("network-menu");assert_labels_fit();state.selected=11;refresh_ui();
+    for(int page=SUITE_WEATHER;page<=SUITE_NETWORK;page++){
+        state.page=page;snapshot("net-empty");assert_labels_fit();
+        press(BSP_BTN_UP,BSP_BTN_PRESS);press(BSP_BTN_DOWN,BSP_BTN_PRESS);press(BSP_BTN_OK,BSP_BTN_CLICK);press(BSP_BTN_OK,BSP_BTN_DOUBLE);
+    }
+    fake_net.connected=true;fake_net.synced=true;fake_net.epoch=1792022400;fake_net.quote_count=2;fake_net.pack_count=2;
+    fake_net.setup_code=123456;
+    snprintf(fake_net.city,sizeof fake_net.city,"北京");snprintf(fake_net.ip,sizeof fake_net.ip,"192.168.100.100");snprintf(fake_net.status,sizeof fake_net.status,"手机设置 配对码 123456");
+    fake_net.weather=(net_weather_t){.valid=true,.temperature10=-123,.code=95,.low10={-99,10,12},.high10={42,88,123},.rain={100,50,0},.date={"2026-10-15","2026-10-16","2026-10-17"}};
+    fake_quote_available=fake_card_available=true;snprintf(fake_quote.text,sizeof fake_quote.text,"春风又绿江南岸明月何时照我还春风又绿江南岸明月何时照我还春风又绿江南岸明月何时照我还春风又绿江南岸明月何时照我还");snprintf(fake_quote.source,sizeof fake_quote.source,"诗词来源");
+    snprintf(fake_card.word,sizeof fake_card.word,"forest");snprintf(fake_card.meaning,sizeof fake_card.meaning,"森林");snprintf(fake_card.example,sizeof fake_card.example,"A dense collection of trees covering a relatively large area.");
+    for(int page=SUITE_WEATHER;page<=SUITE_NETWORK;page++){
+        state.page=page;char label[32];snprintf(label,sizeof label,"network-%d",page);snapshot(label);assert_labels_fit();
+        press(BSP_BTN_UP,BSP_BTN_PRESS);press(BSP_BTN_DOWN,BSP_BTN_PRESS);press(BSP_BTN_OK,BSP_BTN_CLICK);press(BSP_BTN_OK,BSP_BTN_DOUBLE);state.page=page;snapshot(label);assert_labels_fit();
+    }
+    state.page=SUITE_WORLD;for(int i=0;i<5;i++){press(BSP_BTN_DOWN,BSP_BTN_PRESS);refresh_ui();assert_labels_fit();}
+    state.page=SUITE_QUOTE;quote_page=UINT32_MAX;refresh_ui();assert(quote_page<2);
+    state.page=SUITE_HOME;snapshot("home-online");assert_labels_fit();
+    fake_net.connected=false;fake_net.provisioning=true;state.page=SUITE_NETWORK;snapshot("network-blufi");assert_labels_fit();
+    assert(net_commands>0);
+    char paged[512];assert(page_text("",0,paged)==1 && !paged[0]);assert(page_text("   A long English sentence should wrap at complete word boundaries.   ",0,paged)>=1);
     for(int i=0;i<18;i++){on_button(BSP_BTN_UP,BSP_BTN_PRESS,NULL);}
     now_us+=20000;frame(NULL);
     assert(atomic_load(&input_dropped)>0 && atomic_load(&input_received)>atomic_load(&input_applied) && atomic_load(&ui_frames)>0);
@@ -156,9 +188,9 @@ int main(void){
     atomic_store(&alarm_pending,true);worker_once(false);
 #ifdef SUITE_POOL_TEST
     lv_mem_monitor_t monitor;lv_mem_monitor(&monitor);
-    _Static_assert(LV_MEM_SIZE==64*1024,"Host pool must match firmware allocation");
-    printf("Fixed LVGL pool: allocated 65536, usable %lu, free %lu, max used %lu\n",(unsigned long)monitor.total_size,(unsigned long)monitor.free_size,(unsigned long)monitor.max_used);
-    assert(monitor.total_size>0 && monitor.total_size<=64*1024 && monitor.free_size>1024 && monitor.max_used<=monitor.total_size);
+    _Static_assert(LV_MEM_SIZE==32*1024,"Host pool must match firmware allocation");
+    printf("Fixed LVGL pool: allocated 32768, usable %lu, free %lu, max used %lu\n",(unsigned long)monitor.total_size,(unsigned long)monitor.free_size,(unsigned long)monitor.max_used);
+    assert(monitor.total_size>0 && monitor.total_size<=32*1024 && monitor.free_size>1024 && monitor.max_used<=monitor.total_size);
 #endif
     printf("Suite actual LVGL: PASS (%u glyphs, all apps/themes, controls, background timer, NVS and audio faults)\n",glyphs);return 0;
 }

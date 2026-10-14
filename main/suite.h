@@ -4,8 +4,10 @@
 #include <stdint.h>
 #define SUITE_CARDS 24
 #define SUITE_COIN_CAP 1000000000u
+#define SUITE_MENU_COUNT 12
 typedef enum { SUITE_HOME, SUITE_MENU, SUITE_RACER, SUITE_SLOTS, SUITE_GOMOKU,
-    SUITE_2048, SUITE_DICE, SUITE_FLASH, SUITE_POMO, SUITE_CLOCK } suite_page_t;
+    SUITE_2048, SUITE_DICE, SUITE_FLASH, SUITE_POMO, SUITE_CLOCK,
+    SUITE_WEATHER,SUITE_QUOTE,SUITE_PACK,SUITE_WORLD,SUITE_NETWORK } suite_page_t;
 typedef enum { SUITE_PREV, SUITE_NEXT, SUITE_OK, SUITE_DOUBLE, SUITE_BACK } suite_key_t;
 typedef struct { const char *word,*meaning,*example; } flashcard_t;
 extern const flashcard_t suite_cards[SUITE_CARDS];
@@ -19,6 +21,7 @@ typedef struct { uint16_t year; uint8_t month,day,hour,minute,field; uint32_t fr
 typedef struct {
     suite_page_t page;
     uint8_t selected,theme;
+    uint8_t weather_code;
     uint32_t rng,visual_ms;
     racer_t racer;
     gomoku_t gomoku;

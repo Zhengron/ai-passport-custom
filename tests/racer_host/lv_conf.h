@@ -4,7 +4,7 @@
 #define LV_USE_OS LV_OS_NONE
 #ifdef SUITE_POOL_TEST
 #define LV_USE_STDLIB_MALLOC LV_STDLIB_BUILTIN
-#define LV_MEM_SIZE (64*1024)
+#define LV_MEM_SIZE (32*1024)
 #define LV_ASSERT_HANDLER abort();
 #define LV_ASSERT_HANDLER_INCLUDE <stdlib.h>
 #else

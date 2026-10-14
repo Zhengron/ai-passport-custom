@@ -17,8 +17,8 @@ int main(void){
     assert(!s.slots.coins && s.racer.best_mm==123000 && s.tiles.best==99 && s.flash.box[2]==4);
     suite_init(&s,42);suite_key(&s,SUITE_PREV);assert(s.theme==3);suite_key(&s,SUITE_NEXT);assert(!s.theme);
     suite_key(&s,SUITE_OK);assert(s.page==SUITE_MENU);
-    suite_key(&s,SUITE_PREV);assert(s.selected==6);suite_key(&s,SUITE_NEXT);assert(!s.selected);
-    for(int i=0;i<7;i++){s.selected=i;suite_key(&s,SUITE_OK);assert(s.page==(suite_page_t)(SUITE_RACER+i));suite_key(&s,SUITE_BACK);assert(s.page==SUITE_MENU);}
+    suite_key(&s,SUITE_PREV);assert(s.selected==SUITE_MENU_COUNT-1);suite_key(&s,SUITE_NEXT);assert(!s.selected);
+    for(int i=0;i<SUITE_MENU_COUNT;i++){s.selected=i;suite_key(&s,SUITE_OK);assert(s.page==(suite_page_t)(i<7?SUITE_RACER+i:SUITE_WEATHER+i-7));suite_key(&s,SUITE_BACK);assert(s.page==SUITE_MENU);}
     suite_key(&s,SUITE_BACK);assert(s.page==SUITE_HOME);
     enter(&s,SUITE_RACER);suite_key(&s,SUITE_PREV);suite_key(&s,SUITE_NEXT);suite_key(&s,SUITE_OK);assert(s.racer.phase==RACER_RUNNING);
     tick(&s,20);assert(s.racer.distance_mm==300);suite_key(&s,SUITE_BACK);assert(s.racer.phase==RACER_PAUSED);
@@ -79,12 +79,12 @@ int main(void){
     suite_key(&s,(suite_key_t)99);s.page=(suite_page_t)99;suite_key(&s,SUITE_OK);
     /* Renderer canaries and every page/state/theme/outcome/sprite variant. */
     static struct {uint16_t before,pixels[19200],after;} canvas={.before=0xcafe,.after=0xbeef};
-    for(int page=0;page<=9;page++)for(int variant=0;variant<64;variant++){
-        suite_init(&s,variant+1);s.page=(suite_page_t)page;s.theme=variant%4;s.visual_ms=variant*90;
+    for(int page=0;page<=SUITE_NETWORK;page++)for(int variant=0;variant<64;variant++){
+        suite_init(&s,variant+1);s.page=(suite_page_t)page;s.theme=variant%4;s.visual_ms=variant*90;s.weather_code=(uint8_t[]){0,1,45,51,71,80,85,95}[variant%8];
         s.slots.spinning=variant%2;s.slots.elapsed=variant*15;s.slots.result[0]=variant%4;s.slots.result[1]=(variant+1)%4;s.slots.result[2]=(variant+2)%4;
         s.dice.count=variant%3+1;s.dice.rolling=variant%2;s.dice.elapsed=variant*40;for(int i=0;i<3;i++)s.dice.faces[i]=(variant+i)%6+1;
         for(int i=0;i<225;i++){s.gomoku.board[i]=(i+variant)%3;}
-        s.gomoku.cursor=variant*3;s.selected=variant%7;
+        s.gomoku.cursor=variant*3;s.selected=variant%SUITE_MENU_COUNT;
         for(int i=0;i<16;i++)s.tiles.cells[i]=(i+variant)%4 ? 2u<<((i+variant)%29) : 0;
         s.pomo.rest=variant%2;s.pomo.preset=variant%3;s.pomo.remaining=1000;s.clock_draft.field=variant%5;
         suite_render(&s,canvas.pixels);assert(canvas.before==0xcafe && canvas.after==0xbeef);

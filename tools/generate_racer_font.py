@@ -8,11 +8,13 @@ from fontTools.ttLib import TTFont
 ROOT = Path(__file__).resolve().parents[1]
 FONT = ROOT / 'assets/fonts/racer/SourceHanSansSC-Regular.otf'
 source = '\n'.join((ROOT/'main'/name).read_text(encoding='utf-8')
-                   for name in ['racer_app.c','suite_app.c','suite.c','flashcards.c'])
+                   for name in ['racer_app.c','suite_app.c','suite.c','flashcards.c','network_app.c','network_model.c'])
 literals=''.join(re.findall(r'"((?:[^"\\]|\\.)*)"',source))
 chars = sorted(set(chr(c) for c in range(32, 127)) |
                {c for c in literals if ord(c)>=128 and c.isprintable()})
 cmap = TTFont(FONT).getBestCmap()
+# Network text needs the complete supported BMP Chinese/punctuation inventory.
+chars = sorted(set(chars) | {chr(c) for c in cmap if (0x4e00<=c<=0x9fff or 0x3000<=c<=0x303f or 0x2000<=c<=0x206f or 0xff00<=c<=0xffef or 0xa0<=c<=0x24f) and (chr(c).isprintable() or chr(c).isspace())})
 assert all(ord(c) in cmap for c in chars), 'Missing source glyph'
 assert 0x10FFFF not in cmap, 'Negative coverage check failed'
 font = ImageFont.truetype(str(FONT), 16)
@@ -39,4 +41,8 @@ const lv_font_t racer_font_16 = {.get_glyph_dsc=lv_font_get_glyph_dsc_fmt_txt,.g
 '''
 (ROOT/'assets/fonts/racer/racer_font_16.c').write_text(out,encoding='utf-8')
 (ROOT/'assets/fonts/racer/glyphs.txt').write_text(''.join(chars),encoding='utf-8')
+coverage=[0]*8192
+for char in chars:
+    c=ord(char);coverage[c//8] |= 1<<(c%8)
+(ROOT/'main/network_glyphs.h').write_text('#pragma once\n/* Generated from the exact licensed UI font inventory. */\nstatic const unsigned char network_glyph_bits[8192]={'+','.join(map(str,coverage))+'};\n',encoding='utf-8')
 print('Font coverage PASS:',len(chars),'glyphs; source SHA256',hashlib.sha256(FONT.read_bytes()).hexdigest())

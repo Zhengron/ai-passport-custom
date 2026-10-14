@@ -26,13 +26,15 @@ def run(args):
         raise SystemExit(result.returncode)
     output=(result.stdout+result.stderr).strip()
     if output: print('\n'.join(output.splitlines()[-10:]) if '--build' in args else output,flush=True)
-def compile_test(name,sources,includes):
+def compile_test(name,sources,includes,extra=()):
     exe=OUT/(name+'.exe')
     optimize=['-O2','-fwhole-program'] if name.startswith('test_demo_') and name.endswith('_runtime') else ['-O0']
-    run([CC,'-std=c11','-Wall','-Wextra','-Werror',*optimize,*['-I'+i for i in includes],*sources,'-o',exe])
+    run([CC,'-std=c11','-Wall','-Wextra','-Werror',*optimize,*['-I'+i for i in includes],*sources,*extra,'-o',exe])
     run([exe])
 compile_test('test_racer',['tests/test_racer.c','main/racer.c','main/racer_render.c'],['main'])
 compile_test('test_suite',['tests/test_suite.c','main/suite.c','main/suite_render.c','main/flashcards.c','main/racer.c','main/racer_render.c'],['main'])
+compile_test('test_network_model',['tests/test_network_model.c','main/network_model.c','.tools/esp-idf/components/json/cJSON/cJSON.c'],['main','.tools/esp-idf/components/json/cJSON'])
+compile_test('test_network_app',['tests/test_network_app.c','main/network_model.c','.tools/esp-idf/components/json/cJSON/cJSON.c'],['tests/network_stubs','main','.tools/esp-idf/components/json/cJSON'],['-Wl,--wrap=malloc,--wrap=calloc'])
 for name,sources,includes in [
  ('ui_pixel_math',['main/ui_pixel_math.c'],['main']),
  ('demo_navigation',['main/demo_navigation.c'],['main']),
@@ -64,6 +66,7 @@ def rotate_profiles(directory):
 rotate_profiles('build/ui-host')
 run([ROOT/'build/ui-host/test_racer_app.exe'])
 run([ROOT/'build/ui-host/test_suite_app.exe'])
+rotate_profiles('build/coverage')
 run([sys.executable,'tools/check_racer_coverage.py'])
 run([sys.executable,'tools/render_racer_preview.py'])
 run([cmake,'-S','tests/racer_host','-B','build/ui-pool','-G','Ninja','-DSUITE_POOL_TEST=ON',

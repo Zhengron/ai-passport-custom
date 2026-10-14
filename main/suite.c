@@ -131,8 +131,8 @@ void suite_key(suite_t *s,suite_key_t key) {
         if(key==SUITE_OK)s->page=SUITE_MENU;
         if(key==SUITE_DOUBLE){s->page=SUITE_CLOCK;s->clock_draft=s->clock;s->clock_draft.field=0;}
     }else if(s->page==SUITE_MENU) {
-        if(nav)s->selected=(s->selected+(next ? 1 : 6))%7;
-        if(key==SUITE_OK)s->page=(suite_page_t)(SUITE_RACER+s->selected);
+        if(nav)s->selected=(s->selected+(next ? 1 : SUITE_MENU_COUNT-1))%SUITE_MENU_COUNT;
+        if(key==SUITE_OK)s->page=(suite_page_t)(s->selected<7 ? SUITE_RACER+s->selected : SUITE_WEATHER+s->selected-7);
     }else if(s->page==SUITE_RACER) {
         if(nav)racer_input(&s->racer,next ? RACER_RIGHT : RACER_LEFT);
         if(key==SUITE_OK)racer_input(&s->racer,RACER_OK);

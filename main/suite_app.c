@@ -5,6 +5,7 @@
 #include "bsp_audio.h"
 #include "bsp_pins.h"
 #include "suite.h"
+#include "network_app.h"
 #include "lvgl.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -17,9 +18,23 @@
 #include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 LV_FONT_DECLARE(racer_font_16);
 static const char *TAG="pocket-suite";
-static const char *names[7]={"汽车躲避","水果机","五子棋","2048","摇骰子","随身闪卡","番茄时钟"};
+static const char *names[SUITE_MENU_COUNT]={"汽车躲避","水果机","五子棋","2048","摇骰子","随身闪卡","番茄时钟","像素天气","每日一言","联网闪卡","世界时钟","网络设置"};
+static net_snapshot_t net;
+static unsigned quote_index,quote_page,pack_index,world_index;
+static unsigned pack_page;
+static uint32_t pack_revision;
+static const int world_offsets[]={480,0,540,330,-300};
+static const char *world_names[]={"北京时间","协调世界时","东京时间","印度时间","纽约标准时"};
+static void utc_time(time_t epoch,struct tm *out){
+#ifdef _WIN32
+    gmtime_s(out,&epoch);
+#else
+    gmtime_r(&epoch,out);
+#endif
+}
 static suite_t state;
 static uint16_t framebuffer[RACER_W*RACER_H];
 static lv_image_dsc_t descriptor;
@@ -58,22 +73,58 @@ static void show(unsigned i,int x,int y,int width,const char *value,bool large) 
     lv_obj_set_style_text_color(text[i],lv_color_hex(0xe9eee3),0);set_text(text[i],value);
 }
 static void centered(unsigned i,int y,const char *value) {show(i,18,y,204,value,false);}
+/* Four measured lines per page; prefer word boundaries, never split UTF-8. */
+static unsigned page_text(const char *source,unsigned page,char out[512]){
+    const unsigned char *p=(const unsigned char *)source;unsigned lines=0,written=0;
+    while(*p){
+        while(*p==' ')p++;
+        if(!*p)break;
+        const unsigned char *q=p,*space=NULL;unsigned width=0;
+        while(*q){
+            unsigned n=*q<128?1:(*q&0xe0)==0xc0?2:3;uint32_t code=*q;
+            if(n==2)code=((q[0]&31)<<6)|(q[1]&63);
+            if(n==3)code=((q[0]&15)<<12)|((q[1]&63)<<6)|(q[2]&63);
+            lv_font_glyph_dsc_t glyph={0};lv_font_get_glyph_dsc(&racer_font_16,&glyph,code,0);
+            if(width+glyph.adv_w>192 && q>p)break;
+            if(*q==' ')space=q;
+            width+=glyph.adv_w;q+=n;
+        }
+        const unsigned char *end=q;
+        if(*q && space)end=space;
+        if(lines/4==page){size_t bytes=(size_t)(end-p);if(written)out[written++]='\n';memcpy(out+written,p,bytes);written+=(unsigned)bytes;}
+        lines++;p=end;
+    }
+    out[written]=0;return lines?(lines+3)/4:1;
+}
+static void network_key(suite_key_t key){
+    if(state.page==SUITE_NETWORK){if(key==SUITE_OK)network_command(NET_START_SETUP);if(key==SUITE_DOUBLE)network_command(NET_CLEAR_WIFI);}
+    if(state.page==SUITE_WEATHER){if(key==SUITE_OK)network_command(NET_REFRESH_WEATHER);if(key==SUITE_NEXT || key==SUITE_PREV)network_command(key==SUITE_NEXT?NET_CITY_NEXT:NET_CITY_PREV);}
+    if(state.page==SUITE_QUOTE){if(key==SUITE_OK){network_command(NET_REFRESH_QUOTE);quote_index=quote_page=0;}if(key==SUITE_NEXT)quote_page++;if(key==SUITE_PREV){quote_index=(quote_index+1)%(net.quote_count?net.quote_count:1);quote_page=0;}}
+    if(state.page==SUITE_PACK){if(key==SUITE_DOUBLE)network_command(NET_DOWNLOAD_PACK);
+        if(key==SUITE_OK){net_card_t card;if(network_card(pack_index,&card)){char joined[320],content[512];snprintf(joined,sizeof joined,"%s / %s",card.meaning,card.example);pack_page=(pack_page+1)%(page_text(joined,0,content)+1);}}
+        if(key==SUITE_NEXT || key==SUITE_PREV){unsigned count=net.pack_count?net.pack_count:1;pack_index=(pack_index+(key==SUITE_NEXT?1:count-1))%count;pack_page=0;}}
+    if(state.page==SUITE_WORLD){if(key==SUITE_NEXT || key==SUITE_PREV)world_index=(world_index+(key==SUITE_NEXT?1:4))%5;if(key==SUITE_OK){network_command(NET_START_SETUP);state.page=SUITE_NETWORK;}}
+}
 static void refresh_ui(void) {
+    network_snapshot(&net);
+    state.weather_code=(uint8_t)net.weather.code;
     suite_render(&state,framebuffer);lv_obj_invalidate(scene);memset(visible,0,sizeof visible);
     char a[128],b[128];const char *title="口袋游乐场",*hint="上下换图 OK菜单";
     int soc=atomic_load(&battery_level);snprintf(a,sizeof a,soc<0 ? "--%%" : "%d%%",soc);set_text(battery,a);
     if(state.page==SUITE_HOME) {
-        if(state.clock.calibrated){snprintf(a,sizeof a,"%02u:%02u",state.clock.hour,state.clock.minute);
+        if(net.synced){time_t epoch=(time_t)(net.epoch+480*60);struct tm t;utc_time(epoch,&t);snprintf(a,sizeof a,"%02d:%02d",t.tm_hour,t.tm_min);snprintf(b,sizeof b,"%04d-%02d-%02d",t.tm_year+1900,t.tm_mon+1,t.tm_mday);}
+        else if(state.clock.calibrated){snprintf(a,sizeof a,"%02u:%02u",state.clock.hour,state.clock.minute);
             snprintf(b,sizeof b,"%04u-%02u-%02u",state.clock.year,state.clock.month,state.clock.day);
         }else{snprintf(a,sizeof a,"--:--");snprintf(b,sizeof b,"双击OK设置日期时间");}
         show(0,18,60,204,a,true);centered(1,92,b);
         if(state.pomo.running){snprintf(a,sizeof a,"%s %02lu:%02lu",state.pomo.rest ? "休息" : "专注",(unsigned long)(state.pomo.remaining/60000),(unsigned long)(state.pomo.remaining/1000%60));centered(2,250,a);}
-        else centered(2,250,"离线随身 七种玩法");
+        else centered(2,250,"随身游乐 在线与离线");
     }else if(state.page==SUITE_MENU) {
         title="应用菜单";hint="上下选择 OK进入";
-        centered(0,40,!storage_ready ? "存储不可用 仅本次开机" : atomic_load(&save_failed) ? "保存失败 正在重试" : state.pomo.running ? "番茄计时在后台继续" : "长按OK返回首屏");
-        for(unsigned i=0;i<7;i++){show(i+1,43,72+(int)i*28,174,names[i],false);
-            lv_obj_set_style_text_color(text[i+1],lv_color_hex(i==state.selected ? 0x74eec2 : 0xb8c9d0),0);}
+        char menu_hint[64];snprintf(menu_hint,sizeof menu_hint,"菜单 %u/2 长按OK首屏",state.selected/7+1);
+        centered(0,40,!storage_ready ? "存储不可用 仅本次开机" : atomic_load(&save_failed) ? "保存失败 正在重试" : state.pomo.running ? "番茄计时在后台继续" : menu_hint);
+        for(unsigned i=0;i<7 && i+(state.selected/7)*7<SUITE_MENU_COUNT;i++){unsigned index=i+(state.selected/7)*7;show(i+1,43,72+(int)i*28,174,names[index],false);
+            lv_obj_set_style_text_color(text[i+1],lv_color_hex(index==state.selected ? 0x74eec2 : 0xb8c9d0),0);}
     }else if(state.page==SUITE_RACER) {
         title="像素公路";hint="上下转向 长按OK菜单";
         snprintf(a,sizeof a,"%lu 米 / %lu 分",(unsigned long)(state.racer.distance_mm/1000),(unsigned long)state.racer.avoided);centered(0,38,a);
@@ -120,6 +171,33 @@ static void refresh_ui(void) {
         uint32_t seconds=(state.pomo.remaining+999)/1000;snprintf(a,sizeof a,"%02lu:%02lu",(unsigned long)(seconds/60),(unsigned long)(seconds%60));show(1,18,132,204,a,true);
         snprintf(a,sizeof a,"已完成 %lu 次专注",(unsigned long)state.pomo.completed);centered(2,234,a);
         centered(3,258,atomic_load(&audio_failed) ? "声音不可用 屏幕提醒" : "上下设置15/25/45分");
+    }else if(state.page==SUITE_WEATHER){
+        title="像素天气";hint="上下换城市 OK更新";snprintf(a,sizeof a,"%s  Open-Meteo",net.city);centered(0,40,a);
+        if(net.weather.valid){snprintf(a,sizeof a,"%.1f C  %s",net.weather.temperature10/10.0,net_weather_name(net.weather.code));show(1,18,77,204,a,false);
+            for(unsigned i=0;i<3;i++){snprintf(a,sizeof a,"%.5s  %.0f~%.0f C",net.weather.date[i]+5,net.weather.low10[i]/10.0,net.weather.high10[i]/10.0);centered(i+2,143+(int)i*44,a);snprintf(a,sizeof a,"降雨概率 %d%%",net.weather.rain[i]);show(i+5,18,164+(int)i*44,204,a,false);}}
+        if(net.weather.valid)show(8,18,116,70,"缓存预报",false);
+        else centered(1,110,"暂无预报 OK联网更新");
+    }else if(state.page==SUITE_QUOTE){
+        title="每日一言";hint="上历史 下翻页 OK换句";net_quote_t quote;
+        if(network_quote(quote_index,&quote)){char content[512],joined[512];snprintf(joined,sizeof joined,"%s / 来源：%s",quote.text,quote.source);unsigned pages=page_text(joined,0,content);quote_page%=pages;page_text(joined,quote_page,content);show(0,18,88,204,content,false);
+            centered(1,210,"诗词与文学 · Hitokoto");snprintf(a,sizeof a,"缓存 %u/%u  页 %u/%u",quote_index+1,net.quote_count,quote_page+1,pages);centered(2,250,a);}
+        else centered(0,110,"暂无一言 OK联网获取");
+    }else if(state.page==SUITE_PACK){
+        title="联网闪卡";hint="上下翻卡 OK翻页 双击下载";net_card_t card;
+        if(pack_revision!=net.pack_count){pack_index=0;pack_page=0;pack_revision=net.pack_count;}
+        if(network_card(pack_index,&card)){snprintf(a,sizeof a,"下载词包 %u/%u",pack_index+1,net.pack_count);centered(0,40,a);show(1,18,85,204,card.word,false);
+            if(pack_page){char joined[320],content[512];snprintf(joined,sizeof joined,"%s / %s",card.meaning,card.example);unsigned pages=page_text(joined,0,content);pack_page=(pack_page-1)%pages+1;page_text(joined,pack_page-1,content);show(2,18,140,204,content,false);snprintf(a,sizeof a,"答案 %u/%u",pack_page,pages);centered(3,250,a);}else centered(2,155,"回忆含义 OK查看答案");}
+        else{centered(0,100,"手机网络设置导入词包");centered(1,150,"双击OK从设置地址下载");}
+    }else if(state.page==SUITE_WORLD){
+        title="世界时钟";hint="上下换城市 OK网络设置";centered(0,50,world_names[world_index]);
+        if(net.synced){time_t epoch=(time_t)(net.epoch+world_offsets[world_index]*60);struct tm t;utc_time(epoch,&t);snprintf(a,sizeof a,"%02d:%02d:%02d",t.tm_hour,t.tm_min,t.tm_sec);show(1,18,120,204,a,true);snprintf(a,sizeof a,"%04d-%02d-%02d",t.tm_year+1900,t.tm_mon+1,t.tm_mday);centered(2,175,a);centered(3,240,"网络校时 已同步");}
+        else{centered(1,120,"等待网络校时");centered(2,170,"OK进入网络配置");}
+    }else if(state.page==SUITE_NETWORK){
+        title="网络设置";hint="OK配网/设置 双击清除WiFi";
+        centered(0,48,net.connected?"Wi-Fi已连接":net.provisioning?"蓝牙配网已开启":"Wi-Fi未连接");
+        char content[512];page_text(net.status,0,content);show(1,18,85,204,content,false);
+        if(net.connected){if(net.setup_code){snprintf(a,sizeof a,"配对码 %06u",net.setup_code);centered(4,142,a);}snprintf(a,sizeof a,"http://%s",net.ip);centered(2,175,a);centered(3,215,"手机同一Wi-Fi 打开上方地址");}
+        else{centered(2,175,"蓝牙配网-FoloToy");centered(3,200,"AI PASSPORT");centered(4,230,"设备 BLUFI_FoloPassport");}
     }else if(state.page==SUITE_CLOCK) {
         title="日期时间";hint="上下调整 OK下一项";
         centered(0,38,"长按OK取消校时");static const char *fields[5]={"年份","月份","日期","小时","分钟"};
@@ -177,7 +255,7 @@ static void frame(lv_timer_t *timer) {
     suite_page_t previous=state.page;racer_phase_t race_phase=state.racer.phase;bool touched=false;
     bool was_focus_running=state.pomo.running,was_spinning=state.slots.spinning,was_rolling=state.dice.rolling;
     suite_key_t key;
-    for(unsigned i=0;i<16 && xQueueReceive(input_queue,&key,0)==pdTRUE;i++){suite_key(&state,key);atomic_fetch_add(&input_applied,1);touched=true;}
+    for(unsigned i=0;i<16 && xQueueReceive(input_queue,&key,0)==pdTRUE;i++){network_key(key);suite_key(&state,key);atomic_fetch_add(&input_applied,1);touched=true;}
     /* Keep wall-clock/pomodoro time, but skip inherited racer time on transitions. */
     bool skip_race=state.page==SUITE_RACER && (previous!=state.page || race_phase!=state.racer.phase);
     uint32_t alarms=state.pomo.alarms,old_visual=state.visual_ms;
@@ -231,4 +309,5 @@ void app_main(void) {
     bsp_display_backlight(100);
     ESP_ERROR_CHECK(bsp_button_init(on_button,NULL));
     if(xTaskCreate(services,"suite-services",4096,NULL,2,NULL)!=pdPASS)ESP_LOGW(TAG,"Services unavailable");
+    network_start();
 }

@@ -27,6 +27,8 @@ Store reusable font files and generated font sources in `fonts/`.
 - Check Flash and internal-RAM impact before adding a font; the ESP32-C3 has no PSRAM.
 - Do not commit fonts whose license does not permit redistribution.
 
+The network edition contains 21,558 exact glyphs. The generator also writes `main/network_glyphs.h` so online text is checked against actual font coverage. Glyphs use the licensed 16px, 1bpp Source Han source and reside in Flash. Source license and hash remain intact.
+
 ## Images
 
 Store reusable source images and generated display assets in `images/`.

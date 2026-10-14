@@ -1,0 +1,25 @@
+{
+  "title": "自然与生活",
+  "cards": [
+    {
+      "word": "sun",
+      "meaning": "太阳",
+      "example": "The sun rises in the east."
+    },
+    {
+      "word": "moon",
+      "meaning": "月亮",
+      "example": "The moon shines at night."
+    },
+    {
+      "word": "river",
+      "meaning": "河流",
+      "example": "A river flows through the forest."
+    },
+    {
+      "word": "forest",
+      "meaning": "森林",
+      "example": "Trees grow in the forest."
+    }
+  ]
+}

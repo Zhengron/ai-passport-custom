@@ -21,3 +21,11 @@ for i,name in enumerate(names):
     draw.text(((i%4)*240+8,(i//4)*344+6),name,fill='white')
 sheet.save(ROOT/'build/host/suite-screens.png')
 print('Suite LVGL preview: build/host/suite-screens.png')
+
+names=['network-menu','network-10','network-11','network-12','network-13','network-14','network-blufi','home-online']
+sheet=Image.new('RGB',(960,688),(15,24,28));draw=ImageDraw.Draw(sheet)
+for i,name in enumerate(names):
+    im=Image.open(ROOT/f'build/host/suite-{name}.ppm')
+    sheet.paste(im,((i%4)*240,(i//4)*344+24));draw.text(((i%4)*240+8,(i//4)*344+6),name,fill='white')
+sheet.save(ROOT/'build/host/network-screens.png')
+print('Network LVGL preview: build/host/network-screens.png')

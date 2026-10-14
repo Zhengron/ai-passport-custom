@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 Push-Location $project
 try {
+    if (Test-Path -LiteralPath main/network_app.c) { throw 'Network branch: use tools/build_network.ps1; legacy BIN must stay unchanged.' }
     $env:IDF_PATH = Join-Path $project '.tools/esp-idf'
     $env:IDF_TOOLS_PATH = Join-Path $project '.tools/idf-tools'
     $env:IDF_PYTHON_ENV_PATH = Join-Path $project '.tools/venv'

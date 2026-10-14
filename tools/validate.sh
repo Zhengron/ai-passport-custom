@@ -32,6 +32,15 @@ run_static_checks() {
         tests/test_suite.c main/suite.c main/suite_render.c main/flashcards.c main/racer.c main/racer_render.c \
         -o "${test_dir}/test_suite"
     "${test_dir}/test_suite"
+    local json_dir="${IDF_PATH:-${repo_root}/.tools/esp-idf}/components/json/cJSON"
+    "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain -I"${json_dir}" \
+        tests/test_network_model.c main/network_model.c "${json_dir}/cJSON.c" \
+        -lm -o "${test_dir}/test_network_model"
+    "${test_dir}/test_network_model"
+    "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Itests/network_stubs -Imain -I"${json_dir}" \
+        tests/test_network_app.c main/network_model.c "${json_dir}/cJSON.c" \
+        -Wl,--wrap=malloc,--wrap=calloc -lm -o "${test_dir}/test_network_app"
+    "${test_dir}/test_network_app"
     "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain \
         tests/test_ui_pixel_math.c main/ui_pixel_math.c \
         -o "${test_dir}/test_ui_pixel_math"
@@ -93,7 +102,7 @@ run_firmware_checks() (
     validation_build_dir="$(mktemp -d /tmp/ai-passport-firmware.XXXXXX)"
     trap 'case "${validation_build_dir}" in /tmp/ai-passport-firmware.*) rm -rf -- "${validation_build_dir}" ;; esac' EXIT
 
-    SDKCONFIG_DEFAULTS="${repo_root}/sdkconfig.defaults" \
+    SDKCONFIG_DEFAULTS="${repo_root}/sdkconfig.defaults;${repo_root}/sdkconfig.network.defaults" \
         idf.py -B "${validation_build_dir}" \
         -D "SDKCONFIG=${validation_build_dir}/sdkconfig" build
     idf.py -B "${validation_build_dir}" merge-bin \
@@ -102,9 +111,11 @@ run_firmware_checks() (
     PYTHONDONTWRITEBYTECODE=1 python3 tools/archive_firmware.py create \
         "${validation_build_dir}" --archive-root "${repo_root}/build/firmware"
     mkdir -p "${repo_root}/build"
+    local output_name="${repo_root}/build/FoloToy-AI-Passport-network-$(git rev-parse --short HEAD)-full.bin"
+    if [[ -e "${output_name}" ]]; then echo "Refusing to overwrite ${output_name}" >&2; return 1; fi
     install -m 0644 \
         "${validation_build_dir}/FoloToy-AI-Passport-full.bin" \
-        "${repo_root}/build/FoloToy-AI-Passport-full.bin"
+        "${output_name}"
     echo "Firmware build: PASS"
 )
 

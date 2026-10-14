@@ -20,3 +20,6 @@ target_include_directories(test_suite_app PRIVATE stubs ../../main)
 target_link_libraries(test_suite_app PRIVATE lvgl m)
 target_compile_options(test_suite_app PRIVATE --coverage -O0 -Wall -Wextra -Werror)
 target_link_options(test_suite_app PRIVATE --coverage)
+
+target_sources(test_suite_app PRIVATE ../../main/network_model.c ../../.tools/esp-idf/components/json/cJSON/cJSON.c)
+target_include_directories(test_suite_app PRIVATE ../../.tools/esp-idf/components/json/cJSON)

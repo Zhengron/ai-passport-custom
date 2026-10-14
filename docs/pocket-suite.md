@@ -2,6 +2,9 @@
 
 # Passport Pocket Suite
 
+This document records the original offline edition. The new integrated variant
+is described in [Network Pocket Suite](network-suite.md); previous BIN files are retained.
+
 One offline firmware contains an animated home screen and seven applications:
 Pixel Highway, fruit slots, Gomoku, 2048, dice, flashcards and a Pomodoro timer.
 It implements the selected play ideas independently, with original code/art and

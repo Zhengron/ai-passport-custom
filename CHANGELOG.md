@@ -2,6 +2,23 @@
 
 # Local application changelog
 
+## 2026-10-15 — Four network applications
+
+- Retain the existing suite and add automatic SNTP/world time, original pixel
+  weather, paginated quote history and downloadable/phone-imported flashcards.
+- Adapt upstream BLUFI security, add on-demand provisioning and a three-minute
+  PIN-protected phone configuration/import page, separate NVS caches and bounded
+  verified HTTPS. Do not depend on the unreachable dictionary API.
+- Expand exact font coverage to 21,558 glyphs; incoming text is checked against
+  the font inventory. A tested 32KiB network LVGL pool leaves more radio RAM.
+- Affected: suite menu/UI/rendering, network model/worker/security, configuration,
+  font generator/assets, host fault/coverage tests, independent build and docs.
+- Native complete gate and WSL parser/adapter tests pass; changed executable
+  sources exceed 90% line/branch coverage. Desktop weather/quote probes return
+  200; physical provisioning/network/heap/battery acceptance remains pending.
+- Output a uniquely named network BIN and matching archive; preserve previous
+  stable and diagnostic BIN files without changing their hashes.
+
 ## 2026-10-14 — Bounded input diagnostics
 
 - The connected device boot log matches `e527f97` and reports successful button
