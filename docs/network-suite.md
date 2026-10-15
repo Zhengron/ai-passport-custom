@@ -31,7 +31,7 @@ menu scrolls in groups of seven. UP/DOWN select, OK enters, long OK returns.
 | Network time | SNTP updates automatically after connection; home uses Beijing time. Manual time remains a fallback. A cold boot needs synchronization again. |
 | World clock | UP/DOWN cycle Beijing, UTC, Tokyo, India and New York **standard** time. New York's fixed UTC-5 display does not apply daylight saving. |
 | Pixel weather | UP/DOWN advance through eight cities, OK refreshes. Default single-day view with a large shaded weather icon, current temperature, daily min/max and rain probability; original sun/cloud/rain/snow/lightning sprites. Cached forecasts show their forecast dates. |
-| Daily quote | OK fetches a new literary/poetry quote; UP cycles four cached entries, DOWN paginates. Text and source are displayed in six-line pages, at most seven characters per line; closing sentence punctuation stays with the verse. |
+| Daily quote | OK fetches a new literary/poetry quote; UP cycles four cached entries, DOWN paginates. Text and source are displayed in six-line pages, five/seven-character verse follows its sentence punctuation, while ci retains variable-length clauses. |
 | Network flashcards | UP/DOWN change card. OK cycles front and all answer pages. Double OK downloads the configured HTTPS URL. Phone upload is independent of external dictionary services. Original offline flashcards retain their review records. |
 
 ## Flashcard schema and bounds
@@ -111,3 +111,14 @@ pronunciation label. No guessed pronunciation or external dictionary is required
 Legacy cached packs are migrated in memory without changing offline review data.
 IPA uses licensed Noto Sans outlines in the generated 16px bitmap; source fonts
 and OFL licenses are retained in assets. Physical readability remains to verify.
+
+## Verse-aware poetry layout
+
+Sentence punctuation (Chinese/ASCII comma, period, question mark, exclamation,
+semicolon, enumeration comma and colon) ends a line. This preserves five- and
+seven-character verse and the variable-length clauses of ci. Only clauses wider
+than the screen wrap again; pages contain up to six physical lines. Attribution
+is paginated in full. Unpunctuated Chinese text uses five-character lines when
+its length unambiguously supports that form, otherwise seven-character fallback.
+Lengths compatible with both forms cannot be uniquely classified from the plain
+API text; attribution never participates in inference.

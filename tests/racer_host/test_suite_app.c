@@ -172,6 +172,13 @@ int main(void){
     fake_card.phonetic[0]=0;refresh_ui();assert(!strcmp(lv_label_get_text(text[4]),"/ˈfɒrɪst/"));
     snprintf(fake_card.word,sizeof fake_card.word,"unknown");refresh_ui();assert(!strcmp(lv_label_get_text(text[4]),"音标未提供"));
     state.page=SUITE_QUOTE;quote_page=UINT32_MAX;refresh_ui();assert(quote_page<3);
+    snprintf(fake_quote.text,sizeof fake_quote.text,"床前明月光，疑是地上霜。举头望明月，低头思故乡。");snprintf(fake_quote.source,sizeof fake_quote.source,"静夜思");quote_page=0;snapshot("poetry-five");assert_labels_fit();
+    assert(!strncmp(lv_label_get_text(text[0]),"床前明月光，\n疑是地上霜。",sizeof("床前明月光，\n疑是地上霜。")-1));
+    snprintf(fake_quote.text,sizeof fake_quote.text,"春风又绿江南岸，明月何时照我还。");snprintf(fake_quote.source,sizeof fake_quote.source,"泊船瓜洲");quote_page=0;snapshot("poetry-seven");assert_labels_fit();
+    snprintf(fake_quote.text,sizeof fake_quote.text,"大江东去，浪淘尽，千古风流人物。人间如梦，一尊还酹江月。");snprintf(fake_quote.source,sizeof fake_quote.source,"念奴娇·赤壁怀古");quote_page=0;snapshot("poetry-ci");assert_labels_fit();
+    assert(!strncmp(lv_label_get_text(text[0]),"大江东去，\n浪淘尽，\n千古风流人物。",sizeof("大江东去，\n浪淘尽，\n千古风流人物。")-1));
+    snprintf(fake_quote.text,sizeof fake_quote.text,"一二三四五六七八九十一二三四，五六七八九十一二三四五六七。末句。");
+    for(quote_page=0;quote_page<3;){unsigned next=quote_page+1;refresh_ui();assert_labels_fit();quote_page=next;}
     state.page=SUITE_HOME;snapshot("home-online");assert_labels_fit();
     fake_net.connected=false;fake_net.provisioning=true;state.page=SUITE_NETWORK;snapshot("network-blufi");assert_labels_fit();
     assert(net_commands>0);

@@ -2,6 +2,15 @@
 
 # Local application changelog
 
+## 2026-10-15 — Verse-aware poetry layout
+
+- Preserve five/seven-character sentences and variable-length ci clauses by
+  breaking on Chinese/ASCII sentence punctuation; wrap only overwide clauses.
+- Infer unambiguous unpunctuated five-character text independently of attribution.
+- Add pure boundary/pagination tests and real LVGL five/seven/ci previews.
+- Affected: network formatter/header, model/UI tests, preview tool and bilingual docs.
+- Validation: complete host gate, font/layout/pool and coverage; device test pending.
+
 ## 2026-10-15 — Weather, poetry and phonetics
 
 - Default weather to one dated forecast day with a large shaded pixel icon.

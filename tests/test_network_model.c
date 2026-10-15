@@ -13,7 +13,15 @@ int main(void){
     assert(net_poetry_page("春风又绿江南岸明月何时照我还",0,poem)==1 && !strcmp(poem,"春风又绿江南岸\n明月何时照我还"));
     assert(net_poetry_page("春风又绿江南岸，明月何时照我还。",0,poem)==1 && !strcmp(poem,"春风又绿江南岸，\n明月何时照我还。"));
     assert(net_poetry_page("一二三四五六七八",0,poem)==1 && !strcmp(poem,"一二三四五六七\n八"));
-    assert(net_poetry_page("\nA\nB\nC\nD\nE\nF\nɪ",1,poem)==2 && !strcmp(poem,"F\nɪ"));
+    assert(net_poetry_page("\nA\nB\nC\nD\nE\nF\nɪ",1,poem)==2 && !strcmp(poem,"ɪ"));
+    assert(net_poetry_page("床前明月光疑是地上霜",0,poem)==1 && !strcmp(poem,"床前明月光\n疑是地上霜"));
+    assert(net_poetry_page("床前明月光，疑是地上霜。",0,poem)==1 && !strcmp(poem,"床前明月光，\n疑是地上霜。"));
+    assert(net_poetry_page("大江东去，浪淘尽，千古风流人物。",0,poem)==1 && !strcmp(poem,"大江东去，\n浪淘尽，\n千古风流人物。"));
+    assert(net_poetry_page("但愿人长久，千里共婵娟。人有悲欢离合，月有阴晴圆缺，此事古难全。",0,poem)==1 && !strcmp(poem,"但愿人长久，\n千里共婵娟。\n人有悲欢离合，\n月有阴晴圆缺，\n此事古难全。"));
+    assert(net_poetry_page("人间如梦一尊还酹江月，",0,poem)==1 && !strcmp(poem,"人间如梦一尊还酹江月，"));
+    assert(net_poetry_page("一二三四五六七八九十一二三四，",0,poem)==1 && !strcmp(poem,"一二三四五六七八九十一\n二三四，"));
+    net_poetry_page("天、地：人,山.水!月?风;花:",0,poem);assert(!strcmp(poem,"天、\n地：\n人,\n山.\n水!\n月?"));
+    assert(net_poetry_page("床前明月光疑是地上霜\n来源：静夜思",0,poem)==1 && !strcmp(poem,"床前明月光\n疑是地上霜\n来源：\n静夜思"));
     net_poetry_page("天！地？人；",0,poem);assert(!strcmp(poem,"天！\n地？\n人；"));
     char long_poem[384];memset(long_poem,'A',383);long_poem[383]=0;
     assert(net_poetry_page(long_poem,0,poem)==10 && strlen(poem)==47);

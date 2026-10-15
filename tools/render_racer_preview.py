@@ -29,3 +29,9 @@ for i,name in enumerate(names):
     sheet.paste(im,((i%4)*240,(i//4)*344+24));draw.text(((i%4)*240+8,(i//4)*344+6),name,fill='white')
 sheet.save(ROOT/'build/host/network-screens.png')
 print('Network LVGL preview: build/host/network-screens.png')
+sheet=Image.new('RGB',(720,344),(15,24,28));draw=ImageDraw.Draw(sheet)
+for i,name in enumerate(['poetry-five','poetry-seven','poetry-ci']):
+    im=Image.open(ROOT/f'build/host/suite-{name}.ppm');sheet.paste(im,(i*240,24))
+    draw.text((i*240+8,6),name,fill='white')
+sheet.save(ROOT/'build/host/poetry-layout.png')
+print('Poetry LVGL preview: build/host/poetry-layout.png')

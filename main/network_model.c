@@ -143,14 +143,30 @@ const char *net_weather_name(int code){
     if(code<=86)return "阵雪";
     return "雷雨";
 }
+static unsigned poetry_code(const unsigned char *p,unsigned *n){
+    *n=*p<128?1:(*p&0xe0)==0xc0?2:3;
+    if(*n==2)return ((p[0]&31)<<6)|(p[1]&63);
+    if(*n==3)return ((p[0]&15)<<12)|((p[1]&63)<<6)|(p[2]&63);
+    return *p;
+}
+static bool poetry_stop(unsigned c){
+    return c==0xff0c || c==0x3002 || c==0xff01 || c==0xff1f || c==0xff1b || c==0x3001 || c==0xff1a ||
+           c==',' || c=='.' || c=='!' || c=='?' || c==';' || c==':';
+}
 unsigned net_poetry_page(const char *source,unsigned page,char out[512]){
+    /* Punctuation is authoritative: do not force ci into seven-character lines.
+       Without punctuation, infer five-character Chinese verse where unambiguous.
+       The attribution follows a newline and does not influence that inference. */
+    unsigned count=0;bool marked=false,han=true;
+    for(const unsigned char *q=(const unsigned char *)source;*q && *q!='\n';){
+        unsigned n,c=poetry_code(q,&n);marked|=poetry_stop(c);han&=c>=0x4e00 && c<=0x9fff;count++;q+=n;
+    }
+    unsigned limit=marked?11:(han && count && count%5==0 && count%7!=0)?5:7;
     const unsigned char *p=(const unsigned char *)source;unsigned line=0,column=0,written=0;bool active=false;
     while(*p){
-        if(*p=='\n'){line++;column=0;active=false;p++;continue;}
-        unsigned n=*p<128?1:(*p&0xe0)==0xc0?2:3;
-        unsigned c=*p;if(n==3)c=((p[0]&15)<<12)|((p[1]&63)<<6)|(p[2]&63);
-        bool stop=c==0xff0c || c==0x3002 || c==0xff01 || c==0xff1f || c==0xff1b;
-        if(column==7 && !stop){line++;column=0;active=false;}
+        if(*p=='\n'){if(column)line++;column=0;active=false;limit=11;p++;continue;}
+        unsigned n,c=poetry_code(p,&n);bool stop=poetry_stop(c);
+        if(column==limit && !stop){line++;column=0;active=false;}
         if(line/6==page){if(!active && written)out[written++]='\n';memcpy(out+written,p,n);written+=n;}
         active=true;column++;p+=n;
         if(stop){line++;column=0;active=false;}

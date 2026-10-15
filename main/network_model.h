@@ -22,6 +22,7 @@ bool net_pack_valid(const net_pack_t *pack);
 bool net_quotes_valid(const net_quotes_t *quotes);
 void net_quote_push(net_quotes_t *quotes,const net_quote_t *quote);
 const char *net_weather_name(int code);
-/* Seven characters plus closing sentence punctuation, six lines per page. */
+/* Punctuation-led ci/verse; infer unpunctuated five/seven-character verse.
+   Six display lines per page, at most twelve full-width glyphs per line. */
 unsigned net_poetry_page(const char *source,unsigned page,char out[512]);
 bool net_pack_restore(const void *blob,size_t size,net_pack_t *out);
