@@ -17,7 +17,7 @@ bool net_text_valid(const char *text,size_t capacity) {
         unsigned original=n;
         while(n--){if(i>=capacity || ((unsigned char)text[i]&0xc0)!=0x80)return false;c=(c<<6)|((unsigned char)text[i++]&63);}
         if((original==2 && c<0x800) || (c>=0xd800 && c<=0xdfff))return false;
-        if(!((c>=0x4e00 && c<=0x9fff)||(c>=0x3000 && c<=0x303f)||(c>=0x2000 && c<=0x206f)||(c>=0xff00 && c<=0xffef)||(c>=0xa0 && c<=0x24f)))return false;
+        if(!((c>=0x4e00 && c<=0x9fff)||(c>=0x3000 && c<=0x303f)||(c>=0x2000 && c<=0x206f)||(c>=0xff00 && c<=0xffef)||(c>=0xa0 && c<=0x36f)||c==0x3b8))return false;
         if(c==0x2028 || c==0x2029 || !(network_glyph_bits[c/8]&(1u<<(c%8))))return false;
     }
     return i<capacity;
@@ -81,7 +81,7 @@ bool net_quote_parse(const char *json,net_quote_t *out){
 }
 bool net_pack_valid(const net_pack_t *p){
     if(!p || p->magic!=PACK_MAGIC || p->count==0 || p->count>NET_CARDS || !p->title[0] || !net_text_valid(p->title,sizeof p->title))return false;
-    for(unsigned i=0;i<p->count;i++)if(!p->cards[i].word[0] || !p->cards[i].meaning[0] || !net_text_valid(p->cards[i].word,sizeof p->cards[i].word) || !net_text_valid(p->cards[i].meaning,sizeof p->cards[i].meaning) || !net_text_valid(p->cards[i].example,sizeof p->cards[i].example))return false;
+    for(unsigned i=0;i<p->count;i++)if(!p->cards[i].word[0] || !p->cards[i].meaning[0] || !net_text_valid(p->cards[i].word,sizeof p->cards[i].word) || !net_text_valid(p->cards[i].meaning,sizeof p->cards[i].meaning) || !net_text_valid(p->cards[i].example,sizeof p->cards[i].example) || !net_text_valid(p->cards[i].phonetic,sizeof p->cards[i].phonetic))return false;
     return true;
 }
 bool net_pack_parse(const char *json,net_pack_t *out){
@@ -96,6 +96,9 @@ bool net_pack_parse(const char *json,net_pack_t *out){
         cJSON *example=cJSON_GetObjectItemCaseSensitive(card,"example");
         if(example && (!cJSON_IsString(example) || !net_text_valid(example->valuestring,sizeof p->cards[i].example)))goto done;
         if(example)snprintf(p->cards[i].example,sizeof p->cards[i].example,"%s",example->valuestring);
+        cJSON *phonetic=cJSON_GetObjectItemCaseSensitive(card,"phonetic");
+        if(phonetic && (!cJSON_IsString(phonetic) || !net_text_valid(phonetic->valuestring,sizeof p->cards[i].phonetic)))goto done;
+        if(phonetic)snprintf(p->cards[i].phonetic,sizeof p->cards[i].phonetic,"%s",phonetic->valuestring);
     }
     ok=net_pack_valid(p);if(ok)*out=*p;
 done:free(p);cJSON_Delete(r);return ok;
@@ -139,4 +142,28 @@ const char *net_weather_name(int code){
     if(code<=82)return "阵雨";
     if(code<=86)return "阵雪";
     return "雷雨";
+}
+unsigned net_poetry_page(const char *source,unsigned page,char out[512]){
+    const unsigned char *p=(const unsigned char *)source;unsigned line=0,column=0,written=0;bool active=false;
+    while(*p){
+        if(*p=='\n'){line++;column=0;active=false;p++;continue;}
+        unsigned n=*p<128?1:(*p&0xe0)==0xc0?2:3;
+        unsigned c=*p;if(n==3)c=((p[0]&15)<<12)|((p[1]&63)<<6)|(p[2]&63);
+        bool stop=c==0xff0c || c==0x3002 || c==0xff01 || c==0xff1f || c==0xff1b;
+        if(column==7 && !stop){line++;column=0;active=false;}
+        if(line/6==page){if(!active && written)out[written++]='\n';memcpy(out+written,p,n);written+=n;}
+        active=true;column++;p+=n;
+        if(stop){line++;column=0;active=false;}
+    }
+    unsigned total=line+(column>0);out[written]=0;return total?(total+5)/6:1;
+}
+bool net_pack_restore(const void *blob,size_t size,net_pack_t *out){
+    typedef struct {char word[48],meaning[128],example[160];} old_card_t;
+    typedef struct {uint32_t magic;unsigned count;char title[48];old_card_t cards[NET_CARDS];} old_pack_t;
+    if(size==sizeof *out){memcpy(out,blob,size);return net_pack_valid(out);}
+    if(size!=sizeof(old_pack_t))return false;
+    const old_pack_t *old=blob;memset(out,0,sizeof *out);out->magic=old->magic;out->count=old->count;
+    memcpy(out->title,old->title,sizeof out->title);
+    for(unsigned i=0;i<NET_CARDS;i++)memcpy(&out->cards[i],&old->cards[i],sizeof(old_card_t));
+    return net_pack_valid(out);
 }

@@ -9,6 +9,16 @@ static char *dump(cJSON *root){char *s=cJSON_PrintUnformatted(root);assert(s);re
 static void bad_weather(cJSON *r){char *s=dump(r);net_weather_t w={.temperature10=321},before=w;assert(!net_weather_parse(s,&w));assert(!memcmp(&w,&before,sizeof w));free(s);cJSON_Delete(r);}
 static void bad_pack(cJSON *r){char *s=dump(r);net_pack_t p={.count=9},before=p;assert(!net_pack_parse(s,&p));assert(!memcmp(&p,&before,sizeof p));free(s);cJSON_Delete(r);}
 int main(void){
+    char poem[512];assert(net_poetry_page("",0,poem)==1 && !*poem);
+    assert(net_poetry_page("春风又绿江南岸明月何时照我还",0,poem)==1 && !strcmp(poem,"春风又绿江南岸\n明月何时照我还"));
+    assert(net_poetry_page("春风又绿江南岸，明月何时照我还。",0,poem)==1 && !strcmp(poem,"春风又绿江南岸，\n明月何时照我还。"));
+    assert(net_poetry_page("一二三四五六七八",0,poem)==1 && !strcmp(poem,"一二三四五六七\n八"));
+    assert(net_poetry_page("\nA\nB\nC\nD\nE\nF\nɪ",1,poem)==2 && !strcmp(poem,"F\nɪ"));
+    net_poetry_page("天！地？人；",0,poem);assert(!strcmp(poem,"天！\n地？\n人；"));
+    char long_poem[384];memset(long_poem,'A',383);long_poem[383]=0;
+    assert(net_poetry_page(long_poem,0,poem)==10 && strlen(poem)==47);
+    assert(net_poetry_page(long_poem,99,poem)==10 && !*poem);
+    assert(net_text_valid("/ˈdʒɜːni/ /ˌfəʊkəs/ /ˈweðə/ /θɪŋ/",128));
     assert(!net_text_valid(NULL,10) && !net_text_valid("x",0));
     assert(net_text_valid("晴天，朋友！ café — 月亮",128));
     assert(!net_text_valid("a\nb",8) && !net_text_valid("\x7f",2));
@@ -56,6 +66,20 @@ int main(void){
     net_pack_t p={0};assert(!net_pack_valid(NULL) && !net_pack_valid(&p));
     const char *good_pack="{\"title\":\"自然\",\"cards\":[{\"word\":\"sun\",\"meaning\":\"太阳\",\"example\":\"The sun shines.\"},{\"word\":\"moon\",\"meaning\":\"月亮\"}]}";
     assert(net_pack_parse(good_pack,&p) && p.count==2 && !p.cards[1].example[0]);
+    net_pack_t restored;assert(net_pack_restore(&p,sizeof p,&restored));
+    assert(!net_pack_restore(&p,1,&restored));p.magic=0;assert(!net_pack_restore(&p,sizeof p,&restored));
+    typedef struct {char word[48],meaning[128],example[160];} legacy_card_t;
+    struct {uint32_t magic;unsigned count;char title[48];legacy_card_t cards[NET_CARDS];} legacy={.magic=0x504b3031,.count=1,.title="Legacy",.cards={{"forest","森林","Trees."}}};
+    assert(net_pack_restore(&legacy,sizeof legacy,&restored) && !restored.cards[0].phonetic[0] && !strcmp(restored.cards[0].word,"forest"));
+    legacy.count=17;assert(!net_pack_restore(&legacy,sizeof legacy,&restored));
+    const char *ipa_pack="{\"title\":\"IPA\",\"cards\":[{\"word\":\"journey\",\"meaning\":\"旅程\",\"phonetic\":\"/ˈdʒɜːni/\"}]}";
+    assert(net_pack_parse(ipa_pack,&p) && !strcmp(p.cards[0].phonetic,"/ˈdʒɜːni/"));
+    p.cards[0].phonetic[0]='\n';assert(!net_pack_valid(&p));
+    for(int mode=0;mode<4;mode++){
+        cJSON *root=cJSON_Parse(ipa_pack),*entry=cJSON_GetArrayItem(cJSON_GetObjectItem(root,"cards"),0);
+        char too_long[65];memset(too_long,'a',64);too_long[64]=0;
+        cJSON_ReplaceItemInObject(entry,"phonetic",mode==0?cJSON_CreateNumber(3):cJSON_CreateString(mode==1?"\n":mode==2?too_long:"😀"));bad_pack(root);
+    }
     assert(net_upload_parse("{\"pin\":\"123456\",\"title\":\"自然\",\"cards\":[{\"word\":\"sun\",\"meaning\":\"太阳\"}]}","123456",&p));
     assert(!net_upload_parse(good_pack,"123456",&p) && !net_upload_parse("{\"pin\":\"x\"}",NULL,&p) && !net_upload_parse("{\"pin\":\"x\"}","y",&p));
     unsigned city=0;char url[256];assert(net_settings_parse("{\"pin\":\"123456\",\"city\":7,\"url\":\"https://example.com/pack.json\"}","123456",&city,url) && city==7);

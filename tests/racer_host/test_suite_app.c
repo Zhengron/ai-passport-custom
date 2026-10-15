@@ -167,7 +167,11 @@ int main(void){
         press(BSP_BTN_UP,BSP_BTN_PRESS);press(BSP_BTN_DOWN,BSP_BTN_PRESS);press(BSP_BTN_OK,BSP_BTN_CLICK);press(BSP_BTN_OK,BSP_BTN_DOUBLE);state.page=page;snapshot(label);assert_labels_fit();
     }
     state.page=SUITE_WORLD;for(int i=0;i<5;i++){press(BSP_BTN_DOWN,BSP_BTN_PRESS);refresh_ui();assert_labels_fit();}
-    state.page=SUITE_QUOTE;quote_page=UINT32_MAX;refresh_ui();assert(quote_page<2);
+    state.page=SUITE_PACK;
+    snprintf(fake_card.phonetic,sizeof fake_card.phonetic,"/ˈfɒrɪst/");refresh_ui();assert(!strcmp(lv_label_get_text(text[4]),fake_card.phonetic));assert_labels_fit();
+    fake_card.phonetic[0]=0;refresh_ui();assert(!strcmp(lv_label_get_text(text[4]),"/ˈfɒrɪst/"));
+    snprintf(fake_card.word,sizeof fake_card.word,"unknown");refresh_ui();assert(!strcmp(lv_label_get_text(text[4]),"音标未提供"));
+    state.page=SUITE_QUOTE;quote_page=UINT32_MAX;refresh_ui();assert(quote_page<3);
     state.page=SUITE_HOME;snapshot("home-online");assert_labels_fit();
     fake_net.connected=false;fake_net.provisioning=true;state.page=SUITE_NETWORK;snapshot("network-blufi");assert_labels_fit();
     assert(net_commands>0);

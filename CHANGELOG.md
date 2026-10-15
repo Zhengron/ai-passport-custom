@@ -2,6 +2,18 @@
 
 # Local application changelog
 
+## 2026-10-15 — Weather, poetry and phonetics
+
+- Default weather to one dated forecast day with a large shaded pixel icon.
+- Wrap poetry after seven characters, keeping sentence punctuation with the verse;
+  preserve all text/source through six-line pages.
+- Add British IPA to 24 offline cards and optional imported-card phonetics;
+  migrate previous cached packs and retain review data. Include licensed Noto Sans.
+- Affected: suite rendering/UI/cards, network schema/cache, font generator/assets,
+  sample phone import, model/UI regression tests and network documentation.
+- Validation: complete native host gate, real LVGL/font/32KiB pool, legacy-cache,
+  malformed/oversized IPA and poetry boundaries; physical display remains pending.
+
 ## 2026-10-15 — Four network applications
 
 - Retain the existing suite and add automatic SNTP/world time, original pixel

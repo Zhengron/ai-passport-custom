@@ -68,11 +68,14 @@ void suite_render(const suite_t *s,uint16_t p[RACER_W*RACER_H]) {
         for(int i=0;i<7 && i+(s->selected/7)*7<SUITE_MENU_COUNT;i++){int y=35+i*14;bool active=i==s->selected%7;box(p,8,y,104,12,active ? C(40,80,84) : C(27,44,59));
             outline(p,8,y,104,12,active ? MINT : C(48,70,86));box(p,12,y+4,4,4,active ? GOLD : C(80,117,133));}
     }else if(s->page==SUITE_WEATHER){
-        int code=s->weather_code;disc(p,60,59,8,GOLD);box(p,59,47,2,3,GOLD);box(p,59,68,2,3,GOLD);box(p,48,58,3,2,GOLD);box(p,69,58,3,2,GOLD);
-        if(code>0){disc(p,56,60,7,C(164,186,201));disc(p,65,58,8,C(208,224,230));box(p,50,62,23,6,C(208,224,230));}
-        if((code>=51 && code<=67) || (code>=80 && code<=82)){for(int i=0;i<3;i++)box(p,54+i*7,71+(int)(s->visual_ms/250%3),2,4,MINT);}
-        if((code>=71 && code<=77) || (code>=85 && code<=86)){for(int i=0;i<3;i++){box(p,53+i*7,72,3,1,C(232,241,248));box(p,54+i*7,71,1,3,C(232,241,248));}}
-        if(code>=95){box(p,59,68,5,4,GOLD);box(p,57,72,5,3,GOLD);box(p,60,75,3,3,GOLD);}
+        int code=s->weather_code;
+        disc(p,60,66,13,GOLD);disc(p,57,63,10,C(255,222,113));
+        box(p,59,48,2,4,GOLD);box(p,59,81,2,4,GOLD);box(p,42,65,4,2,GOLD);box(p,75,65,4,2,GOLD);
+        if(code>0){disc(p,51,68,12,C(133,160,182));disc(p,65,65,14,C(208,224,230));box(p,39,70,40,10,C(208,224,230));box(p,42,77,34,3,C(151,177,195));}
+        if(code==45 || code==48){box(p,39,82,42,2,C(151,177,195));box(p,45,87,32,2,C(151,177,195));}
+        if((code>=51 && code<=67) || (code>=80 && code<=82)){for(int i=0;i<3;i++)box(p,47+i*12,82+(int)(s->visual_ms/250%3),3,5,MINT);}
+        if((code>=71 && code<=77) || (code>=85 && code<=86)){for(int i=0;i<3;i++){box(p,46+i*12,85,5,1,C(232,241,248));box(p,48+i*12,83,1,5,C(232,241,248));}}
+        if(code>=95){box(p,59,79,7,5,GOLD);box(p,55,84,8,3,GOLD);box(p,60,87,3,4,GOLD);}
     }else if(s->page==SUITE_SLOTS) {
         box(p,8,47,104,56,C(56,74,85));outline(p,8,47,104,56,GOLD);
         for(int i=0;i<3;i++){box(p,12+i*33,51,29,47,C(232,225,205));

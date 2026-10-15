@@ -4,22 +4,26 @@
     {
       "word": "sun",
       "meaning": "太阳",
-      "example": "The sun rises in the east."
+      "example": "The sun rises in the east.",
+      "phonetic": "/sʌn/"
     },
     {
       "word": "moon",
       "meaning": "月亮",
-      "example": "The moon shines at night."
+      "example": "The moon shines at night.",
+      "phonetic": "/muːn/"
     },
     {
       "word": "river",
       "meaning": "河流",
-      "example": "A river flows through the forest."
+      "example": "A river flows through the forest.",
+      "phonetic": "/ˈrɪvə/"
     },
     {
       "word": "forest",
       "meaning": "森林",
-      "example": "Trees grow in the forest."
+      "example": "Trees grow in the forest.",
+      "phonetic": "/ˈfɒrɪst/"
     }
   ]
 }

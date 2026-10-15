@@ -162,7 +162,7 @@ static void refresh_ui(void) {
         title="随身闪卡";hint="上忘记 下记住 OK翻面";
         const flashcard_t *card=&suite_cards[state.flash.index];
         snprintf(a,sizeof a,"%u/%u 已复习 %lu",state.flash.index+1,SUITE_CARDS,(unsigned long)state.flash.reviews);centered(0,38,a);
-        show(1,24,96,192,card->word,true);
+        show(1,24,85,192,card->word,true);centered(4,117,card->phonetic);
         if(state.flash.flipped){centered(2,150,card->meaning);show(3,28,188,184,card->example,false);}
         else{centered(2,160,"回忆含义 OK查看答案");centered(3,204,"双击OK跳过此卡");}
     }else if(state.page==SUITE_POMO) {
@@ -173,20 +173,24 @@ static void refresh_ui(void) {
         centered(3,258,atomic_load(&audio_failed) ? "声音不可用 屏幕提醒" : "上下设置15/25/45分");
     }else if(state.page==SUITE_WEATHER){
         title="像素天气";hint="上下换城市 OK更新";snprintf(a,sizeof a,"%s  Open-Meteo",net.city);centered(0,40,a);
-        if(net.weather.valid){snprintf(a,sizeof a,"%.1f C  %s",net.weather.temperature10/10.0,net_weather_name(net.weather.code));show(1,18,77,204,a,false);
-            for(unsigned i=0;i<3;i++){snprintf(a,sizeof a,"%.5s  %.0f~%.0f C",net.weather.date[i]+5,net.weather.low10[i]/10.0,net.weather.high10[i]/10.0);centered(i+2,143+(int)i*44,a);snprintf(a,sizeof a,"降雨概率 %d%%",net.weather.rain[i]);show(i+5,18,164+(int)i*44,204,a,false);}}
-        if(net.weather.valid)show(8,18,116,70,"缓存预报",false);
-        else centered(1,110,"暂无预报 OK联网更新");
+        if(net.weather.valid){snprintf(a,sizeof a,"%.5s · 单日预报",net.weather.date[0]+5);centered(1,70,a);
+            centered(2,185,net_weather_name(net.weather.code));snprintf(a,sizeof a,"%.1f C",net.weather.temperature10/10.0);show(3,18,208,204,a,true);
+            snprintf(a,sizeof a,"最低 %.0f / 最高 %.0f C",net.weather.low10[0]/10.0,net.weather.high10[0]/10.0);centered(4,238,a);
+            snprintf(a,sizeof a,"降雨 %d%% · 缓存预报",net.weather.rain[0]);centered(5,260,a);
+        }else centered(1,210,"暂无预报 OK联网更新");
     }else if(state.page==SUITE_QUOTE){
         title="每日一言";hint="上历史 下翻页 OK换句";net_quote_t quote;
-        if(network_quote(quote_index,&quote)){char content[512],joined[512];snprintf(joined,sizeof joined,"%s / 来源：%s",quote.text,quote.source);unsigned pages=page_text(joined,0,content);quote_page%=pages;page_text(joined,quote_page,content);show(0,18,88,204,content,false);
-            centered(1,210,"诗词与文学 · Hitokoto");snprintf(a,sizeof a,"缓存 %u/%u  页 %u/%u",quote_index+1,net.quote_count,quote_page+1,pages);centered(2,250,a);}
+        if(network_quote(quote_index,&quote)){char content[512],joined[512];snprintf(joined,sizeof joined,"%s\n来源：%s",quote.text,quote.source);unsigned pages=net_poetry_page(joined,0,content);quote_page%=pages;net_poetry_page(joined,quote_page,content);show(0,18,82,204,content,false);
+            centered(1,225,"诗词与文学 · Hitokoto");snprintf(a,sizeof a,"缓存 %u/%u  页 %u/%u",quote_index+1,net.quote_count,quote_page+1,pages);centered(2,252,a);}
         else centered(0,110,"暂无一言 OK联网获取");
     }else if(state.page==SUITE_PACK){
         title="联网闪卡";hint="上下翻卡 OK翻页 双击下载";net_card_t card;
         if(pack_revision!=net.pack_count){pack_index=0;pack_page=0;pack_revision=net.pack_count;}
         if(network_card(pack_index,&card)){snprintf(a,sizeof a,"下载词包 %u/%u",pack_index+1,net.pack_count);centered(0,40,a);show(1,18,85,204,card.word,false);
-            if(pack_page){char joined[320],content[512];snprintf(joined,sizeof joined,"%s / %s",card.meaning,card.example);unsigned pages=page_text(joined,0,content);pack_page=(pack_page-1)%pages+1;page_text(joined,pack_page-1,content);show(2,18,140,204,content,false);snprintf(a,sizeof a,"答案 %u/%u",pack_page,pages);centered(3,250,a);}else centered(2,155,"回忆含义 OK查看答案");}
+            const char *ipa=card.phonetic;
+            if(!*ipa){for(unsigned i=0;i<SUITE_CARDS;i++)if(!strcmp(card.word,suite_cards[i].word)){ipa=suite_cards[i].phonetic;break;}}
+            centered(4,112,*ipa?ipa:"音标未提供");
+            if(pack_page){char joined[320],content[512];snprintf(joined,sizeof joined,"%s / %s",card.meaning,card.example);unsigned pages=page_text(joined,0,content);pack_page=(pack_page-1)%pages+1;page_text(joined,pack_page-1,content);show(2,18,176,204,content,false);snprintf(a,sizeof a,"答案 %u/%u",pack_page,pages);centered(3,262,a);}else centered(2,198,"回忆含义 OK查看答案");}
         else{centered(0,100,"手机网络设置导入词包");centered(1,150,"双击OK从设置地址下载");}
     }else if(state.page==SUITE_WORLD){
         title="世界时钟";hint="上下换城市 OK网络设置";centered(0,50,world_names[world_index]);

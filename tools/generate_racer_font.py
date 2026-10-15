@@ -13,18 +13,23 @@ literals=''.join(re.findall(r'"((?:[^"\\]|\\.)*)"',source))
 chars = sorted(set(chr(c) for c in range(32, 127)) |
                {c for c in literals if ord(c)>=128 and c.isprintable()})
 cmap = TTFont(FONT).getBestCmap()
+IPA_FONT = ROOT / 'assets/fonts/racer/NotoSans-Variable.ttf'
+ipa_cmap = TTFont(IPA_FONT).getBestCmap()
+ipa_font = ImageFont.truetype(str(IPA_FONT),16)
 # Network text needs the complete supported BMP Chinese/punctuation inventory.
 chars = sorted(set(chars) | {chr(c) for c in cmap if (0x4e00<=c<=0x9fff or 0x3000<=c<=0x303f or 0x2000<=c<=0x206f or 0xff00<=c<=0xffef or 0xa0<=c<=0x24f) and (chr(c).isprintable() or chr(c).isspace())})
-assert all(ord(c) in cmap for c in chars), 'Missing source glyph'
+chars = sorted(set(chars) | {chr(c) for c in ipa_cmap if 0xa0<=c<=0x36f and chr(c).isprintable()})
+assert all(ord(c) in cmap or ord(c) in ipa_cmap for c in chars), 'Missing source glyph'
 assert 0x10FFFF not in cmap, 'Negative coverage check failed'
 font = ImageFont.truetype(str(FONT), 16)
 bitmap, descriptors, codes = [], ['{0}'], []
 for char in chars:
-    advance = round(font.getlength(char))
-    x0, y0, x1, y1 = font.getbbox(char, anchor='ls')
+    selected = ipa_font if 0x250<=ord(char)<=0x36f or ord(char)==0x14b or ord(char) not in cmap else font
+    advance = round(selected.getlength(char))
+    x0, y0, x1, y1 = selected.getbbox(char, anchor='ls')
     w, h = max(0, x1-x0), max(0, y1-y0)
     im = Image.new('L', (max(1,w), max(1,h)))
-    ImageDraw.Draw(im).text((-x0,-y0),char,font=font,fill=255,anchor='ls')
+    ImageDraw.Draw(im).text((-x0,-y0),char,font=selected,fill=255,anchor='ls')
     index = len(bitmap)
     bits = [1 if v >= 100 else 0 for v in im.getdata()][:w*h]
     for pos in range(0,len(bits),8):

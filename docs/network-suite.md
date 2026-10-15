@@ -30,17 +30,17 @@ menu scrolls in groups of seven. UP/DOWN select, OK enters, long OK returns.
 | --- | --- |
 | Network time | SNTP updates automatically after connection; home uses Beijing time. Manual time remains a fallback. A cold boot needs synchronization again. |
 | World clock | UP/DOWN cycle Beijing, UTC, Tokyo, India and New York **standard** time. New York's fixed UTC-5 display does not apply daylight saving. |
-| Pixel weather | UP/DOWN advance through eight cities, OK refreshes. Current temperature and three days of min/max and rain probability; original sun/cloud/rain/snow/lightning sprites. Cached forecasts show their forecast dates. |
-| Daily quote | OK fetches a new literary/poetry quote; UP cycles four cached entries, DOWN paginates. Text and source are displayed. |
+| Pixel weather | UP/DOWN advance through eight cities, OK refreshes. Default single-day view with a large shaded weather icon, current temperature, daily min/max and rain probability; original sun/cloud/rain/snow/lightning sprites. Cached forecasts show their forecast dates. |
+| Daily quote | OK fetches a new literary/poetry quote; UP cycles four cached entries, DOWN paginates. Text and source are displayed in six-line pages, at most seven characters per line; closing sentence punctuation stays with the verse. |
 | Network flashcards | UP/DOWN change card. OK cycles front and all answer pages. Double OK downloads the configured HTTPS URL. Phone upload is independent of external dictionary services. Original offline flashcards retain their review records. |
 
 ## Flashcard schema and bounds
 
 See [the original sample](../assets/network/example-pack.json). A pack has
-`title` and `cards`, each with `word`, `meaning` and optional `example`.
+`title` and `cards`, each with `word`, `meaning` and optional `example` and `phonetic` (British IPA).
 There may be 1–16 cards, at most 8192 response bytes, and at most 16 JSON nesting
 levels. UTF-8 field capacities including NUL: title/word 48, meaning 128,
-example 160. Unknown glyphs, unsupported Unicode and invalid schemas are
+example 160, phonetic 64. Unknown glyphs, unsupported Unicode and invalid schemas are
 rejected atomically; the previous cached pack remains available.
 
 Weather, four quotes and one flashcard pack use a separate `pocket_net` NVS
@@ -64,7 +64,7 @@ BLUFI negotiation comes from upstream reference commit
 `9c039cc5127f22072afa83bedb7fa3d8efe635ad`; only the security module is adapted,
 with its original license retained. No demo UI or old BSP configuration is copied.
 
-The Source Han font supports 21,558 exact glyphs, including its supported BMP
+The combined Source Han / Noto Sans font supports 22,130 exact glyphs, including its supported BMP
 basic Chinese range U+4E00–U+9FFF and punctuation; incoming text is checked against that exact
 inventory. Its OFL license and source hash are retained. The network config uses
 a 32KiB LVGL pool, tested under the real 40-row partial renderer (about 21KiB
@@ -96,3 +96,18 @@ The legacy build script refuses this branch to prevent accidental replacement.
 - Confirm bad PIN/expired/oversized inputs cannot replace the existing pack.
 - Measure minimum free heap and largest block during provisioning, TLS and upload;
   assess stack high-water marks, battery use and repeated application switching.
+
+## Display and phonetic refinement
+
+The weather layout reserves approximately 100 by 90 display pixels for original
+shaded sun, cloud, rain, snow, fog and lightning art. Only the first forecast day
+is displayed; the three-day response/cache remains compatible. A cached date
+is shown explicitly rather than describing stale forecasts as today.
+
+All 24 offline cards include British IPA on both sides. Imported cards accept
+an optional `phonetic` string; the phone example includes it. Missing IPA uses
+the matching offline word when available, otherwise displays an explicit missing
+pronunciation label. No guessed pronunciation or external dictionary is required.
+Legacy cached packs are migrated in memory without changing offline review data.
+IPA uses licensed Noto Sans outlines in the generated 16px bitmap; source fonts
+and OFL licenses are retained in assets. Physical readability remains to verify.

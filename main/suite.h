@@ -9,7 +9,7 @@ typedef enum { SUITE_HOME, SUITE_MENU, SUITE_RACER, SUITE_SLOTS, SUITE_GOMOKU,
     SUITE_2048, SUITE_DICE, SUITE_FLASH, SUITE_POMO, SUITE_CLOCK,
     SUITE_WEATHER,SUITE_QUOTE,SUITE_PACK,SUITE_WORLD,SUITE_NETWORK } suite_page_t;
 typedef enum { SUITE_PREV, SUITE_NEXT, SUITE_OK, SUITE_DOUBLE, SUITE_BACK } suite_key_t;
-typedef struct { const char *word,*meaning,*example; } flashcard_t;
+typedef struct { const char *word,*meaning,*example,*phonetic; } flashcard_t;
 extern const flashcard_t suite_cards[SUITE_CARDS];
 typedef struct { uint8_t board[225],cursor,axis,winner; uint16_t moves; } gomoku_t;
 typedef struct { uint32_t cells[16],score,best; bool over,won; uint8_t direction; } tiles_t;

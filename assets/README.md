@@ -27,7 +27,7 @@ Store reusable font files and generated font sources in `fonts/`.
 - Check Flash and internal-RAM impact before adding a font; the ESP32-C3 has no PSRAM.
 - Do not commit fonts whose license does not permit redistribution.
 
-The network edition contains 21,558 exact glyphs. The generator also writes `main/network_glyphs.h` so online text is checked against actual font coverage. Glyphs use the licensed 16px, 1bpp Source Han source and reside in Flash. Source license and hash remain intact.
+The network edition contains 22,130 exact glyphs. The generator also writes `main/network_glyphs.h` so online text is checked against actual font coverage. Glyphs use the licensed 16px, 1bpp Source Han source and reside in Flash. Source license and hash remain intact.
 
 ## Images
 
@@ -53,3 +53,11 @@ Store reusable music and sound-effect sources in `music/`.
 - Prefer 16 kHz, 16-bit mono PCM when it matches the current BSP audio path.
 - Check Flash and internal-RAM cost before embedding audio; stream or chunk long recordings.
 - Do not commit media without redistribution permission.
+
+## Phonetic font supplement
+
+Noto Sans variable TTF from the official google/fonts `ofl/notosans` directory,
+SIL OFL 1.1; see `fonts/racer/NotoSans-OFL.txt`. SHA256: `bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d`.
+The generator supplements Source Han with Latin/IPA/modifier/combining outlines,
+and renders IPA at 16px into the shared 1bpp LVGL font. No raster AI generation.
+Source: https://github.com/google/fonts/tree/main/ofl/notosans

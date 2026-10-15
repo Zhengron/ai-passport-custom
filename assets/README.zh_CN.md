@@ -24,7 +24,7 @@
 - 添加字库前评估 Flash 与内部 RAM 影响；ESP32-C3 无 PSRAM。
 - 不提交许可不允许分发的字库。
 
-联网版字库精确包含 21,558 个字形；生成器同时输出 `main/network_glyphs.h` 位图，联网解析器按实际字形验证文字。采用 16px、1bpp 思源黑体，字形仅存 Flash。原始字体许可与哈希保留。
+联网版字库精确包含 22,130 个字形；生成器同时输出 `main/network_glyphs.h` 位图，联网解析器按实际字形验证文字。采用 16px、1bpp 思源黑体，字形仅存 Flash。原始字体许可与哈希保留。
 
 ## 图片（images）
 
@@ -50,3 +50,10 @@
 - 与当前 BSP 音频路径匹配时优先采用 16 kHz、16 位单声道 PCM。
 - 嵌入音频前评估 Flash 与内部 RAM 成本；长录音应流式或分块。
 - 无再分发许可不提交媒体文件。
+
+## 音标字体补充
+
+Noto Sans 可变 TTF 取自官方 google/fonts 的 `ofl/notosans`，采用 SIL OFL 1.1；
+许可见 `fonts/racer/NotoSans-OFL.txt`。SHA256：`bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d`。
+生成器补充拉丁字母、国际音标、修饰符和组合符，以 16px 渲染到共用的 1bpp LVGL 字库。
+来源：https://github.com/google/fonts/tree/main/ofl/notosans
